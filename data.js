@@ -45,7 +45,7 @@ window.KARMA_DATA = {
       "id": "patron-choices",
       "title": "Patron",
       "description": "Choose the patron whose principles will shape your next life.",
-      "mode": "single",
+      "mode": "multiple",
       "items": [
         {
           "id": "patron-you",
@@ -424,72 +424,75 @@ window.KARMA_DATA = {
       "description": "Choose the tier that best represents the outcomes of your previous life. The source also allows manual point adjustments.",
       "mode": "single",
       "items": [
+
         {
           "id": "saint",
           "name": "Saint",
           "cost": -100,
-          "description": "Virtue reached legendary scale: for example, curing cancer, preventing a great tragedy, or saving the world through peaceful means."
+          "description": "Achieved a world-changing feat that saved countless lives on a continental or global scale, such as curing a deadly disease or stopping a catastrophe that threatened the world."
         },
         {
           "id": "paragon",
-          "name": "Positively Good (Paragon)",
+          "name": "Paragon",
           "cost": -80,
-          "description": "Purely selfless, empathetic, and incorruptible; consistently sacrifices personal gain for the greater good."
+          "description": "Consistently saved many lives or lifted entire communities out of hardship on a large scale, impacting a city or an entire country for the better."
         },
         {
           "id": "heroic",
-          "name": "Noble / Heroic",
+          "name": "Heroic",
           "cost": -60,
-          "description": "Helps others even at personal detriment, while still capable of selfishness."
+          "description": "Protected others and stepped up to do what was right, directly saving an individual or a group of people from harm."
         },
         {
           "id": "kind",
-          "name": "Virtuous / Kind-Hearted",
+          "name": "Kind",
           "cost": -40,
-          "description": "Goes out of their way to donate, help animals, volunteer at shelters, and help others."
+          "description": "Helped many people on a personal, everyday scale through a lifestyle of volunteering, offering food, and consistent acts of generosity."
         },
         {
           "id": "decent",
-          "name": "Decent / Well-Meaning",
+          "name": "Decent",
           "cost": -20,
-          "description": "Kind to others, respects elders, and is generally a good person."
+          "description": "Lived an ordinary life without committing any major wrongs; may have done a few small good deeds, and never caused serious harm."
         },
         {
           "id": "neutral",
-          "name": "True Neutral / Pragmatic",
+          "name": "Neutral",
           "cost": 0,
-          "description": "Has done both good and bad."
+          "description": "Accumulated both good and bad deeds that roughly canceled each other out—such as doing great right only to counteract it with severe wrongs, or vice versa."
         },
         {
-          "id": "self-serving",
-          "name": "Self-Serving / Opportunistic",
+          "id": "toxic",
+          "name": "Toxic",
           "cost": 20,
-          "description": "Prioritizes personal comfort, profit, or safety; bends rules and takes advantage of situations without being overtly cruel."
+          "description": "Lived a selfish lifestyle that caused minor, everyday harm to others—such as freeloading, taking advantage of people's kindness, or constantly putting others down."
         },
         {
           "id": "corrupt",
-          "name": "Morally Corrupt / Unscrupulous",
+          "name": "Corrupt",
           "cost": 40,
-          "description": "Manipulative, greedy, or callous; willingly exploits or harms others to gain power, wealth, or personal goals."
+          "description": "Harmed many people on a smaller scale through selfish deeds and a dishonest lifestyle, such as robbery, fraud, or stealing money meant for others."
         },
         {
           "id": "villainous",
-          "name": "Malicious / Villainous",
+          "name": "Villainous",
           "cost": 60,
-          "description": "Driven by hatred, tyranny, or cruelty; actively seeks to dominate, destroy, or inflict suffering."
+          "description": "Inflicted severe harm and directly cost lives on an individual or group scale through violent acts such as murder, arson, or targeted cruelty."
         },
         {
-          "id": "sadistic",
-          "name": "Depraved / Sadistic",
+          "id": "monstrous",
+          "name": "Monstrous",
           "cost": 80,
-          "description": "Takes pleasure in pain, chaos, and ruin; rejects empathy and commits atrocities without remorse."
+          "description": "Consistently destroyed lives or ruined the livelihoods of countless people on a massive scale, inflicting widespread suffering across a city or continent."
         },
         {
           "id": "abomination",
-          "name": "Absolute Evil (Abomination)",
+          "name": "Abomination",
           "cost": 100,
-          "description": "Exists solely to cause maximum suffering, annihilation, or corruption."
+          "description": "Committed a world-changing feat of destruction that wiped out countless lives on a continental or global scale, such as starting a major war or unleashing a catastrophe."
         }
+
+
       ]
     },
     {
@@ -664,19 +667,19 @@ window.KARMA_DATA = {
           "id": "modern",
           "name": "Modern Era",
           "cost": 0,
-          "description": ""
+          "description": "A Era too early for the stars and too late for Natural Wonders, and exploration"
         },
         {
           "id": "near-future",
           "name": "Near Future Era",
           "cost": -5,
-          "description": ""
+          "description": "An Era of Technological inovation. just really more advance than us. still struggling in our little planet but going to space remains fairly difficult and dangerous."
         },
         {
           "id": "far-future",
           "name": "Far Future Era",
           "cost": -5,
-          "description": ""
+          "description": "An Era where humanity travel the stars like it's riding a bus. everyones doing it except the poor. you know how it is."
         }
       ]
     },
@@ -2586,8 +2589,8 @@ window.KARMA_DATA = {
     }
   ],
   "stats": {
-    "starting": 30,
-    "description": "Allocate points, your default starts at 30 stat points. One karma point buys one stat point. average stat is 5 and 10 is a super-genius level, above 10 is beyond genius. these Attributes represents your potential and what you can achieve by doing nothing special but doing something special like training allows you to reach it faster.",
+    "starting": 0,
+    "description": "Allocate points. One karma point buys one stat point. average stat is 5 and 10 is a super-genius level, above 10 is beyond genius. these Attributes represents your potential and what you can achieve by doing nothing special but doing something special like training allows you to reach it faster.",
     "attributes": [
       {
         "id": "constitution",
@@ -2619,6 +2622,7 @@ window.KARMA_DATA = {
         "name": "Intelligence",
         "description": "A stat referenced by the physique modifiers; no further definition is supplied in the source."
       }
-    ]
+    ],
+  
   }
 };

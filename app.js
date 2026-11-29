@@ -6,8 +6,47 @@ let data = loadData(), selected = new Set(), points = Number(localStorage.getIte
 let stats = loadStats(), attributePointsBought = Number(localStorage.getItem("karma-attribute-points-bought") ?? 0);
 let attributePointsSold = Number(localStorage.getItem("karma-attribute-points-sold") ?? 0);
 let appearanceEthnicity = localStorage.getItem("karma-appearance-ethnicity") || "";
+let purchaseModes = {};
+let permanentChoices = new Set();
+let currentLifePermanentChoices = new Set();
+let previousLifeChoices = new Set();
+let cursedChoices = new Set();
+let removedCurses = new Set();
+let previousLifeBuild = null;
+let summaryView = "next-life";
 const openGroups = new Set(), openSections = new Set();
 let statsOpen = false;
+const transientChoiceStorageKeys = [
+    "karma-selected-choices",
+    "karma-purchase-modes",
+    "karma-permanent-choices",
+    "karma-current-life-permanent-choices",
+    "karma-previous-life-choices"
+];
+function clearTransientChoiceStorage() {
+    transientChoiceStorageKeys.forEach(key => localStorage.removeItem(key));
+}
+function resetLifeState() {
+    selected.clear();
+    stats = generateBirthStats();
+    if (data.stats) {
+        data.stats.starting = Object.values(stats).reduce((sum, val) => sum + val, 0);
+    }
+    appearanceEthnicity = "";
+    attributePointsBought = 0;
+    attributePointsSold = 0;
+    purchaseModes = {};
+    permanentChoices.clear();
+    currentLifePermanentChoices.clear();
+    previousLifeChoices.clear();
+    cursedChoices.clear();
+    removedCurses.clear();
+    previousLifeBuild = null;
+    summaryView = "next-life";
+    clearTransientChoiceStorage();
+    clearUnavailableSelections();
+}
+
 function addDefaultChoiceMetadata(content) {
     const defaultItems = new Map(DEFAULT.sections.flatMap(section => section.items.map(item => [item.id, item])));
     content.sections?.forEach(section => section.items?.forEach(item => {
@@ -59,6 +98,8 @@ function placePatronAfterPast(content) {
     content.sections = content.sections.filter(section => !section.id.startsWith("patron-"));
     const pastIndex = content.sections.findIndex(section => section.id === "karma");
     content.sections.splice(pastIndex < 0 ? 0 : pastIndex + 1, 0, ...patronSections);
+    const patronChoices = content.sections.find(section => section.id === "patron-choices");
+    if (patronChoices) patronChoices.mode = "multiple";
     return content;
 }
 function migrateSelectedPatron(selectedItems, oldData) {
@@ -109,36 +150,124 @@ function hasLocalPowerAffinity(section, item) {
 function hasLocalPowerDiscount(section, item) {
     return hasLocalPowerAffinity(section, item) && Number(item.cost) > 0;
 }
+function purchaseCategory(section) {
+    if (section.id === "bad-physique") return "drawbacks";
+    if ((section.title || "").startsWith("Physique:")) return "physique";
+    if ((section.title || "").startsWith("Background:") || (section.title || "").startsWith("World:")) return "setting";
+    if (section.id === "perks") return "perks";
+    if (section.id.endsWith("-powers")) return "powers";
+    if (section.id === "drawbacks") return "drawbacks";
+    return "";
+}
+function isPermanentDrawback(section, item) {
+    const category = purchaseCategory(section);
+    return category === "drawbacks" || (category === "setting" && Number(item?.cost) < 0);
+}
+function canCarryPermanently(section, item) {
+    return isPermanentEligible(section) && !isPermanentDrawback(section, item);
+}
+function isPermanentEligible(section) {
+    return Boolean(purchaseCategory(section));
+}
+function purchaseMode(id) {
+    if (purchaseModes[id]) return purchaseModes[id];
+    const choice = findChoice(id);
+    return choice && isPermanentDrawback(choice.section, choice.item) ? "lifetime" : "permanent";
+}
+function lifetimeDiscountEligible(section, item) {
+    const category = purchaseCategory(section);
+    return category === "physique" || category === "perks" || category === "powers"
+        || (category === "setting" && Number(item?.cost) >= 0);
+}
+function baseChoiceCost(item) {
+    const conditionalCost = item.costWhenSelected;
+    return Number(conditionalCost && selected.has(conditionalCost.choiceId) ? conditionalCost.cost : item.cost) || 0;
+}
+// Owning only makes sense for things you keep: physique, perks and powers.
+function freeItemIsOwned(section, item) {
+    const category = purchaseCategory(section);
+    return baseChoiceCost(item) === 0 && (category === "physique" || category === "perks" || category === "powers");
+}
+// "none"  - no purchase concept (patrons, stats, appearance, ...)
+// "owned" - already yours (carried permanently, or free and ownable): selectable, no purchase options
+// "free"  - costs nothing but owning it makes no sense (drawbacks, world/background): just labelled Free
+// "choose"- priced: pick Lifetime or Permanent
+function purchaseState(section, item) {
+    if (!isPermanentEligible(section)) return "none";
+    if (canCarryPermanently(section, item)
+        && permanentChoices.has(item.id) && !currentLifePermanentChoices.has(item.id)) return "owned";
+    if (baseChoiceCost(item) === 0) return freeItemIsOwned(section, item) ? "owned" : "free";
+    return "choose";
+}
+function isCursedChoice(section, item) {
+    return isPermanentDrawback(section, item) && cursedChoices.has(item.id);
+}
+function enforceSingleChoiceCurses() {
+    data.sections.forEach(section => {
+        if (section.mode !== "single") return;
+        const cursedItem = section.items.find(item => isCursedChoice(section, item));
+        if (cursedItem) {
+            section.items.forEach(item => selected.delete(item.id));
+            selected.add(cursedItem.id);
+        }
+    });
+}
+
+function curseRemovalCost(item) {
+    return Math.abs(Number(item.cost) || 0);
+}
 function displayedCost(section, item) {
+    if (isCursedChoice(section, item)) return "Cursed";
+    const state = purchaseState(section, item);
     const cost = effectiveCost(section, item);
-    if (!hasLocalPowerAffinity(section, item)) return costLabel(cost);
+    const mode = purchaseMode(item.id);
+    const purchaseLabel = state === "choose" ? ` · ${mode === "permanent" ? "Permanent" : "Lifetime"}` : "";
+    const costText = state === "owned" ? "Owned" : costLabel(cost);
+    const loanMultiplier = section.id === "patron-loan" ? patronLoanMultiplier() : 1;
+    if (loanMultiplier > 1) return `${costText} · ${loanMultiplier}× (${selectedPatrons().length} patrons)`;
+    if (!hasLocalPowerAffinity(section, item)) return `${costText}${purchaseLabel}`;
     const affinity = worldAffinity(item);
     const discount = hasLocalPowerDiscount(section, item) ? affinity / 2 : 0;
     const affinityLabel = Number.isInteger(affinity) ? affinity : affinity.toFixed(1);
     const discountLabel = Number.isInteger(discount) ? discount : discount.toFixed(1);
-    return `${costLabel(cost)} · Local (${affinityLabel}% affinity${discount ? `, ${discountLabel}% off` : ""})`;
+    return `${costText} · Local (${affinityLabel}% affinity${discount ? `, ${discountLabel}% off` : ""})${purchaseLabel}`;
+}
+// Each extra patron adds this much to the loan multiplier (1 patron = 1x, 2 = 2x, 3 = 3x ...).
+const PATRON_LOAN_STEP = 1;
+function selectedPatrons() {
+    const section = data.sections.find(item => item.id === "patron-choices");
+    return section ? section.items.filter(item => selected.has(item.id)) : [];
 }
 function selectedPatron() {
-    const section = data.sections.find(item => item.id === "patron-choices");
-    return section?.items.find(item => selected.has(item.id));
+    return selectedPatrons()[0];
 }
+function patronAlignments() {
+    return new Set(selectedPatrons().map(patron => patron.alignment).filter(Boolean));
+}
+// Overall alignment of the chosen patrons. Good and Bad can never be mixed, so
+// whichever of those is present wins; Neutral patrons (and You) go with anybody.
 function selectedAlignment() {
-    return selectedPatron();
+    const alignments = patronAlignments();
+    const alignment = ["good", "evil", "neutral"].find(key => alignments.has(key));
+    return alignment ? { alignment } : undefined;
+}
+function patronLoanMultiplier() {
+    return 1 + Math.max(0, selectedPatrons().length - 1) * PATRON_LOAN_STEP;
 }
 function sectionAvailable(section) {
-    const patron = selectedPatron();
-    const alignment = selectedAlignment();
+    const patrons = selectedPatrons();
+    const alignments = patronAlignments();
     if (section.id === "local-power-talent" && !selectedWorldType()) return false;
-    if (section.requiresPatron === true && !patron) return false;
-    if (typeof section.requiresPatron === "string" && section.requiresPatron !== patron?.id) return false;
-    if (section.requiresAlignment === true && !alignment) return false;
-    if (typeof section.requiresAlignment === "string" && section.requiresAlignment !== alignment?.alignment) return false;
+    if (section.requiresPatron === true && !patrons.length) return false;
+    if (typeof section.requiresPatron === "string" && !patrons.some(patron => patron.id === section.requiresPatron)) return false;
+    if (section.requiresAlignment === true && !alignments.size) return false;
+    if (typeof section.requiresAlignment === "string" && !alignments.has(section.requiresAlignment)) return false;
     return true;
 }
 function itemAvailable(section, item) {
     return sectionAvailable(section)
         && (section.id === "patron-choices" || !item.alignment || item.alignment === selectedAlignment()?.alignment || section.id === "patron-alignment")
-        && (!item.requiresPatron || item.requiresPatron === selectedPatron()?.id);
+        && (!item.requiresPatron || selectedPatrons().some(patron => patron.id === item.requiresPatron));
 }
 function choiceIds(value) {
     return (Array.isArray(value) ? value : String(value || "").split(","))
@@ -153,12 +282,23 @@ function findChoice(id) {
     return null;
 }
 function choiceDisabledReason(section, item, selectedChoices = selected) {
+    if (section.mode === "single" && !isCursedChoice(section, item)) {
+        const activeCurse = section.items.find(choice => isCursedChoice(section, choice));
+        if (activeCurse) {
+            return `Locked by curse: ${activeCurse.name}. Remove the curse to choose another option.`;
+        }
+    }
     const unmetStat = Object.entries(item.requiresStats || {}).find(([id, minimum]) =>
         (Number(stats[id]) || 0) < Number(minimum)
     );
     if (unmetStat) {
         const attribute = data.stats?.attributes.find(entry => entry.id === unmetStat[0]);
         return `Requires ${Number(unmetStat[1])} or more ${attribute?.name || unmetStat[0]}.`;
+    }
+    if (section.id === "patron-choices" && (item.alignment === "good" || item.alignment === "evil")) {
+        const opposite = item.alignment === "good" ? "evil" : "good";
+        const clash = selectedPatrons().find(patron => patron.alignment === opposite && patron.id !== item.id);
+        if (clash) return `Incompatible with ${clash.name}: Good and Bad patrons can't be combined.`;
     }
     const replacedIds = section.mode === "single"
         ? new Set(section.items.map(choice => choice.id))
@@ -184,6 +324,7 @@ function sectionVisible(section) {
     return sectionAvailable(section) || section.id === "patron-loan" || section.id === "patron-missions";
 }
 function clearUnavailableSelections() {
+    enforceSingleChoiceCurses();
     selected.forEach(id => {
         if (!findChoice(id) || id.startsWith("alignment-")) selected.delete(id);
     });
@@ -202,17 +343,26 @@ function clearUnavailableSelections() {
     }
 }
 function effectiveCost(section, item) {
+    if (isCursedChoice(section, item)) return 0;
     const conditionalCost = item.costWhenSelected;
     const cost = Number(
         conditionalCost && selected.has(conditionalCost.choiceId)
             ? conditionalCost.cost
             : item.cost
     ) || 0;
-    const discountedCost = hasLocalPowerDiscount(section, item)
+    let discountedCost = hasLocalPowerDiscount(section, item)
         ? Math.floor(cost * (1 - worldAffinity(item) / 200))
         : cost;
+    if (isPermanentEligible(section)) {
+        if (purchaseState(section, item) === "owned") return 0;
+        const mode = purchaseMode(item.id);
+        discountedCost = mode === "permanent"
+            ? isPermanentDrawback(section, item) ? discountedCost * 3 : discountedCost
+            : lifetimeDiscountEligible(section, item) ? Math.floor(discountedCost / 2) : discountedCost;
+    }
+    if (section.id === "patron-loan") return discountedCost * patronLoanMultiplier();
     if (section.id !== "karma") return discountedCost;
-    const alignment = selectedPatron()?.alignment;
+    const alignment = selectedAlignment()?.alignment;
     if (alignment === "evil") return -discountedCost;
     if (alignment === "good" && discountedCost < 0) return discountedCost * 2;
     return discountedCost;
@@ -222,6 +372,10 @@ function selectedCost() {
     data.sections.forEach(section => section.items.forEach(item => {
         if (selected.has(item.id) && itemAvailable(section, item)) total += effectiveCost(section, item);
     }));
+    removedCurses.forEach(id => {
+        const choice = findChoice(id);
+        if (choice) total += curseRemovalCost(choice.item);
+    });
     return total;
 }
 function statMultiplier(id) {
@@ -258,6 +412,42 @@ function canDecreaseConstitution() {
         attribute.id === "constitution" || (Number(stats[attribute.id]) || 0) <= newLimit
     );
 }
+
+function rollWeightedBaseStat() {
+    const r = Math.random() * 100;
+    if (r < 68.0) return 5;                         // ~68.0% -> 5 (Average)
+    if (r < 83.8) return 6;                         // ~15.8% -> 6
+    if (r < 95.8) return 8;                         // ~12.0% -> 8
+    if (r < 98.0) return 10;                        // ~2.2%  -> 10
+    if (r < 98.13) return 11;                       // ~0.13% -> 11
+    if (r < 98.18) return 12;                       // ~0.05% -> 12
+    if (r < 98.183) return 14;                      // ~0.003% -> 14
+    if (r < 98.18301) return 18 + Math.floor(Math.random() * 3); // <0.00001% -> 18–20
+    return 5;                                       // Remaining ~1.8% -> 5 (Baseline)
+}
+
+function generateBirthStats() {
+    const attributes = data.stats?.attributes || [];
+    const rolled = {};
+    attributes.forEach(a => {
+        rolled[a.id] = rollWeightedBaseStat();
+    });
+
+
+    const conMultiplier = statMultiplier("constitution");
+    const highestOther = Math.max(
+        0,
+        ...attributes.filter(a => a.id !== "constitution").map(a => rolled[a.id] || 0)
+    );
+    const minRequiredCon = Math.ceil(highestOther / (2 * conMultiplier));
+    if (rolled.constitution !== undefined && rolled.constitution < minRequiredCon) {
+        rolled.constitution = minRequiredCon;
+    }
+
+    return rolled;
+}
+
+
 function statTier(value) {
     if (value < 5) return { name: "Slow", description: "Building the foundation—consistent practice is key." };
     if (value < 6) return { name: "Average", description: "This is average; a solid baseline with steady room to grow." };
@@ -282,11 +472,11 @@ function render() {
         const title = sec.title || "";
         const group = title.startsWith("Background:") ? ["background", "Background"]
             : title.startsWith("World:") ? ["world", "World"]
-            : title.startsWith("Physique:") ? ["physique", "Physique"]
-            : title.startsWith("Powers:") ? ["powers", "Powers"]
-            : title.startsWith("Patron:") ? ["patron", "Patron"]
-            : title.startsWith("Your Past:") ? ["past", "Your Past"]
-            : [sec.id, title];
+                : title.startsWith("Physique:") ? ["physique", "Physique"]
+                    : title.startsWith("Powers:") ? ["powers", "Powers"]
+                        : title.startsWith("Patron:") ? ["patron", "Patron"]
+                            : title.startsWith("Your Past:") ? ["past", "Your Past"]
+                                : [sec.id, title];
         if (!groups.has(group[0])) groups.set(group[0], { title: group[1], sections: [] });
         groups.get(group[0]).sections.push(sec);
     });
@@ -336,7 +526,7 @@ function render() {
                 ) || [];
                 const alignments = sec.items.filter(item =>
                     (item.name + " " + item.description).toLowerCase().includes(q)
-                    || (selectedPatron()?.alignment === item.alignment && patronItems.length > 0)
+                    || (patronAlignments().has(item.alignment) && patronItems.length > 0)
                 );
                 if (!alignments.length && !patronItems.length && !showYouPatron) return "";
                 const expanded = openSections.has(sec.id) || Boolean(q);
@@ -344,19 +534,21 @@ function render() {
                 const alignmentAccordions = alignments.map(item => {
                     const alignmentKey = `alignment-accordion-${item.alignment}`;
                     const alignmentExpanded = openSections.has(alignmentKey) || Boolean(q);
-                    const selectedInAlignment = selectedPatron()?.alignment === item.alignment;
+                    const chosenHere = selectedPatrons().filter(patron => patron.alignment === item.alignment);
+                    const selectedInAlignment = chosenHere.length > 0;
                     const matchingPatrons = patronItems.filter(patron => patron.alignment === item.alignment);
-                    return `<section class="section subsection alignment-option" id="${escapeHTML(alignmentKey)}"><button class="section-toggle subsection-toggle alignment-accordion-toggle" type="button" data-alignment-choice="${escapeHTML(item.id)}" aria-expanded="${alignmentExpanded}" aria-controls="content-${escapeHTML(alignmentKey)}"><span class="section-toggle-main"><span class="section-toggle-title">${escapeHTML(item.name)}</span><span class="section-toggle-meta">${selectedInAlignment ? `Patron selected · ${escapeHTML(selectedPatron().name)}` : "Browse patrons"}</span></span><span class="section-chevron" aria-hidden="true">${alignmentExpanded ? "−" : "+"}</span></button><div class="section-content alignment-accordion-content" id="content-${escapeHTML(alignmentKey)}" ${alignmentExpanded ? "" : "hidden"}>${alignmentExpanded ? `<p class="desc alignment-perk">${escapeHTML(item.description || "")}</p><div class="patron-choice-list"><h3>Choose a ${escapeHTML(item.name)} patron</h3><div class="grid">${matchingPatrons.map(patron => renderCard(patronSection, patron)).join("")}</div></div>` : ""}</div></section>`;
+                    return `<section class="section subsection alignment-option" id="${escapeHTML(alignmentKey)}"><button class="section-toggle subsection-toggle alignment-accordion-toggle" type="button" data-alignment-choice="${escapeHTML(item.id)}" aria-expanded="${alignmentExpanded}" aria-controls="content-${escapeHTML(alignmentKey)}"><span class="section-toggle-main"><span class="section-toggle-title">${escapeHTML(item.name)}</span><span class="section-toggle-meta">${selectedInAlignment ? `Selected · ${escapeHTML(chosenHere.map(patron => patron.name).join(", "))}` : "Browse patrons"}</span></span><span class="section-chevron" aria-hidden="true">${alignmentExpanded ? "−" : "+"}</span></button><div class="section-content alignment-accordion-content" id="content-${escapeHTML(alignmentKey)}" ${alignmentExpanded ? "" : "hidden"}>${alignmentExpanded ? `<p class="desc alignment-perk">${escapeHTML(item.description || "")}</p><div class="patron-choice-list"><h3>Choose any ${escapeHTML(item.name)} patrons</h3><div class="grid">${matchingPatrons.map(patron => renderCard(patronSection, patron)).join("")}</div></div>` : ""}</div></section>`;
                 }).join("");
                 const youChoice = showYouPatron
                     ? `<div class="patron-choice-list you-patron-choice"><h3>A patron from another life</h3><div class="grid">${renderCard(patronSection, youPatron)}</div></div>`
                     : "";
-                return `<section class="section subsection" id="${escapeHTML(sec.id)}"><button class="section-toggle subsection-toggle" type="button" aria-expanded="${expanded}" aria-controls="content-${escapeHTML(sec.id)}"><span class="section-toggle-main"><span class="section-toggle-title">${escapeHTML(sec.title.replace(/^Patron:\s*/, ""))}</span><span class="section-toggle-meta">Choose one${selectedCount ? ` · ${selectedCount} selected` : ""}</span></span><span class="section-chevron" aria-hidden="true">${expanded ? "−" : "+"}</span></button><div class="section-content" id="content-${escapeHTML(sec.id)}" ${expanded ? "" : "hidden"}><p class="desc">${escapeHTML(sec.description || "")}</p>${youChoice}${alignmentAccordions}</div></section>`;
+                return `<section class="section subsection" id="${escapeHTML(sec.id)}"><button class="section-toggle subsection-toggle" type="button" aria-expanded="${expanded}" aria-controls="content-${escapeHTML(sec.id)}"><span class="section-toggle-main"><span class="section-toggle-title">${escapeHTML(sec.title.replace(/^Patron:\s*/, ""))}</span><span class="section-toggle-meta">Choose any${selectedCount ? ` · ${selectedCount} selected${selectedCount > 1 ? ` · loans ${patronLoanMultiplier()}×` : ""}` : ""}</span></span><span class="section-chevron" aria-hidden="true">${expanded ? "−" : "+"}</span></button><div class="section-content" id="content-${escapeHTML(sec.id)}" ${expanded ? "" : "hidden"}><p class="desc">${escapeHTML(sec.description || "")}</p>${youChoice}${alignmentAccordions}</div></section>`;
             }
             const items = sec.items.filter(i => itemAvailable(sec, i) && (i.name + " " + i.description).toLowerCase().includes(q));
             if (sec.id.endsWith("-powers") || sec.id === "local-powers") {
-                items.sort((a, b) => effectiveCost(sec, a) - effectiveCost(sec, b));
+                items.sort((a, b) => (Number(a.cost) || 0) - (Number(b.cost) || 0));
             }
+
             if (!items.length && !showLocalTalent && !["patron-loan", "patron-missions"].includes(sec.id)) return "";
             const standalone = group.sections.length === 1 && key !== "patron";
             const expanded = (standalone ? openGroups.has(key) : openSections.has(sec.id)) || Boolean(q);
@@ -367,12 +559,12 @@ function render() {
             const randomizer = standalone && key === "background" ? '<button type="button" class="background-randomize" data-randomize-background>Randomize background</button>' : "";
             const unavailableMessage = sec.id === "patron-loan" && !selectedPatron()
                 ? "Choose a patron first to access an optional loan."
-                : sec.id === "patron-missions" && selectedAlignment()?.alignment !== "neutral"
-                    ? selectedPatron() ? "Missions are only available to Neutral patrons." : "Choose a Neutral alignment and patron to unlock missions."
+                : sec.id === "patron-missions" && !patronAlignments().has("neutral")
+                    ? selectedPatron() ? "Missions are only available from Neutral patrons." : "Choose a Neutral patron to unlock missions."
                     : "";
             return `<section class="section ${standalone ? "" : "subsection"}" id="${escapeHTML(sec.id)}"><button class="section-toggle ${toggleClass}" type="button" ${toggleData} aria-expanded="${expanded}" aria-controls="content-${escapeHTML(sec.id)}"><span class="section-toggle-main"><span class="section-toggle-title">${escapeHTML(title)}</span><span class="section-toggle-meta">${sec.mode === "single" ? "Choose one" : "Choose any"}${selectedCount ? ` · ${selectedCount} selected` : ""}</span></span><span class="section-chevron" aria-hidden="true">${expanded ? "−" : "+"}</span></button><div class="section-content" id="content-${escapeHTML(sec.id)}" ${expanded ? "" : "hidden"}>${randomizer}<p class="desc">${escapeHTML(sec.description || "")}</p>${sec.id === "local-powers" ? localTalentMarkup : ""}${unavailableMessage ? `<p class="desc">${escapeHTML(unavailableMessage)}</p>` : `<div class="grid">${items.map(item => {
-            return renderCard(sec, item);
-        }).join("")}</div>`}</div></section>`;
+                return renderCard(sec, item);
+            }).join("")}</div>`}</div></section>`;
         }).filter(Boolean);
         if (!sections.length) return "";
         if (group.sections.length === 1 && key !== "patron") return sections.join("");
@@ -413,7 +605,84 @@ function render() {
 function renderCard(section, item) {
     const active = selected.has(item.id), cost = effectiveCost(section, item);
     const reason = choiceDisabledReason(section, item);
-    return `<article class="card ${active ? "selected" : ""} ${reason ? "disabled" : ""}" data-id="${escapeHTML(item.id)}" role="button" tabindex="${reason ? "-1" : "0"}" aria-pressed="${active}" aria-disabled="${Boolean(reason)}"><div class="card-top"><h3>${escapeHTML(item.name)}</h3><span class="cost ${cost > 0 ? "spend" : ""}">${escapeHTML(displayedCost(section, item))}</span></div><p>${escapeHTML(item.description || "No description yet.")}</p><span class="tag">${active ? "Selected" : escapeHTML(reason || "Click to select")}</span></article>`;
+    const cursed = isCursedChoice(section, item);
+    const removeCurseCost = curseRemovalCost(item);
+    const state = purchaseState(section, item);
+    const purchaseControls = cursed
+        ? `<div class="purchase-options"><button type="button" class="purchase-option curse-removal" data-remove-curse="${escapeHTML(item.id)}" ${availableKarma() < removeCurseCost ? "disabled" : ""}>Remove curse · ${costLabel(removeCurseCost)}</button></div>`
+        : state === "choose"
+            ? `<div class="purchase-options" aria-label="Purchase duration">${["lifetime", "permanent"].map(mode => {
+                const currentMode = purchaseMode(item.id);
+                const lifetimeLabel = lifetimeDiscountEligible(section, item) ? " · 50% off" : "";
+                const modeLabel = mode === "lifetime"
+                    ? `Lifetime${lifetimeLabel}`
+                    : `Permanent${isPermanentDrawback(section, item) ? " · 3× points" : ""}`;
+                return `<button type="button" class="purchase-option" data-purchase-mode="${mode}" data-id="${escapeHTML(item.id)}" aria-pressed="${active && currentMode === mode}" ${reason ? "disabled" : ""}>${modeLabel}</button>`;
+            }).join("")}</div>`
+            : "";
+    const cardCost = cursed ? `Cursed · remove for ${costLabel(removeCurseCost)}` : displayedCost(section, item);
+    const owned = state === "owned";
+    const cardTag = cursed ? "Cursed"
+        : owned && !active ? "Owned"
+            : active ? "Selected"
+                : reason || "Click to select";
+    let description = item.description || "No description yet.";
+    const loanMultiplier = section.id === "patron-loan" ? patronLoanMultiplier() : 1;
+    if (loanMultiplier > 1) {
+        description = description.replace(/^(\d+) points\./, (match, amount) =>
+            `${Number(amount) * loanMultiplier} points (${amount} × ${loanMultiplier} patrons).`);
+    }
+    return `<article class="card ${active ? "selected" : ""} ${reason ? "disabled" : ""}" data-id="${escapeHTML(item.id)}"><div class="card-main" role="button" tabindex="${reason ? "-1" : "0"}" aria-pressed="${active}" aria-disabled="${Boolean(reason)}"><div class="card-top"><h3>${escapeHTML(item.name)}</h3><span class="cost ${(cursed ? removeCurseCost : cost) > 0 ? "spend" : ""}">${escapeHTML(cardCost)}</span></div><p>${escapeHTML(description)}</p><span class="tag">${escapeHTML(cardTag)}</span></div>${purchaseControls}</article>`;
+}
+function choosePurchaseMode(id, mode) {
+
+    const choice = findChoice(id);
+    if (choice.section.mode === "single") {
+        if (choice.section.items.some(item => isCursedChoice(choice.section, item) && item.id !== id)) return;
+        choice.section.items.forEach(item => item.id !== id && selected.delete(item.id));
+    }
+    if (!choice || !isPermanentEligible(choice.section) || !["lifetime", "permanent"].includes(mode)) return;
+    if (!itemAvailable(choice.section, choice.item) || choiceDisabledReason(choice.section, choice.item)) return;
+    if (purchaseState(choice.section, choice.item) !== "choose") return;
+    if (choice.section.mode === "single") choice.section.items.forEach(item => selected.delete(item.id));
+    selected.add(id);
+    purchaseModes[id] = mode;
+    if (canCarryPermanently(choice.section, choice.item)) {
+        if (mode === "permanent") {
+            if (!permanentChoices.has(id)) currentLifePermanentChoices.add(id);
+            permanentChoices.add(id);
+        } else {
+            if (currentLifePermanentChoices.has(id)) permanentChoices.delete(id);
+            currentLifePermanentChoices.delete(id);
+        }
+    } else {
+        permanentChoices.delete(id);
+        currentLifePermanentChoices.delete(id);
+    }
+    clearUnavailableSelections();
+    save();
+    render();
+}
+function removeCurse(id) {
+    const choice = findChoice(id);
+    if (!choice || !isCursedChoice(choice.section, choice.item)) return;
+    const cost = curseRemovalCost(choice.item);
+    if (availableKarma() < cost) {
+        alert(`Removing this curse costs ${formatCost(cost)} karma.`);
+        return;
+    }
+    selected.delete(id);
+    if (currentLifePermanentChoices.has(id)) {
+        currentLifePermanentChoices.delete(id);
+        permanentChoices.delete(id);
+    }
+    cursedChoices.delete(id);
+    permanentChoices.delete(id);
+    purchaseModes[id] = "lifetime";
+    removedCurses.add(id);
+    clearUnavailableSelections();
+    save();
+    render();
 }
 function toggle(id) {
     let sec = data.sections.find(s => s.items.some(i => i.id === id)); if (!sec) return;
@@ -421,19 +690,40 @@ function toggle(id) {
     if (!itemAvailable(sec, item)) return;
     if (sec.id === "patron-alignment" && selected.has(id)) return;
     if (selected.has(id)) {
+        if (isCursedChoice(sec, item)) return;
         if (item.breaksStatLimits && !allocationsWithinStatLimits(new Set([...selected].filter(selectedId => selectedId !== id)))) {
             alert("Reduce other attribute allocations to within the Constitution limit before removing Broken Limits.");
             return;
         }
         selected.delete(id);
+        if (currentLifePermanentChoices.has(id)) {
+            currentLifePermanentChoices.delete(id);
+            permanentChoices.delete(id);
+        }
         clearUnavailableSelections();
+        save();
         render();
         return;
     }
     if (choiceDisabledReason(sec, item)) return;
+    if (sec.mode === "single") {
+        if (sec.items.some(i => isCursedChoice(sec, i) && i.id !== id)) return;
+        sec.items.forEach(i => i.id !== id && selected.delete(i.id));
+    }
+
     if (sec.mode === "single") sec.items.forEach(i => selected.delete(i.id));
     selected.add(id);
+    const state = purchaseState(sec, item);
+    if (state === "choose" && !purchaseModes[id]) {
+        purchaseModes[id] = purchaseMode(id);
+    }
+    if (state === "owned" && permanentChoices.has(id)) purchaseModes[id] = "permanent";
+    if (state === "choose" && canCarryPermanently(sec, item) && purchaseMode(id) === "permanent") {
+        if (!permanentChoices.has(id)) currentLifePermanentChoices.add(id);
+        permanentChoices.add(id);
+    }
     clearUnavailableSelections();
+    save();
     render();
 }
 function renderStats() {
@@ -513,7 +803,58 @@ function randomizeAppearance(group) {
     save();
     render();
 }
-function exportJSON() { let blob = new Blob([JSON.stringify({ data, selected: [...selected], points, stats, attributePointsBought, attributePointsSold, appearanceEthnicity }, null, 2)], { type: "application/json" }); download(blob, "karma-build.json") }
+function buildData() {
+    const exportedModes = { ...purchaseModes };
+    const exportedPermanentChoices = new Set([...permanentChoices].filter(id => {
+        const choice = findChoice(id);
+        return choice && canCarryPermanently(choice.section, choice.item);
+    }));
+    currentLifePermanentChoices.forEach(id => {
+        const choice = findChoice(id);
+        if (choice && canCarryPermanently(choice.section, choice.item) && selected.has(id) && exportedModes[id] === "permanent") {
+            exportedPermanentChoices.add(id);
+        }
+    });
+
+    const exportedCursedChoices = new Set([...cursedChoices].filter(id => !removedCurses.has(id)));
+    selected.forEach(id => {
+        const choice = findChoice(id);
+        if (choice && isPermanentDrawback(choice.section, choice.item) && purchaseMode(id) === "permanent") {
+            exportedCursedChoices.add(id);
+        }
+    });
+
+    return {
+        data,
+        selected: [...selected],
+        points,
+        stats,
+        attributePointsBought,
+        attributePointsSold,
+        appearanceEthnicity,
+        purchaseModes: exportedModes,
+        permanentChoices: [...exportedPermanentChoices],
+        currentLifePermanentChoices: [...currentLifePermanentChoices].filter(id => exportedPermanentChoices.has(id)),
+        previousLifeChoices: [...previousLifeChoices],
+        cursedChoices: [...exportedCursedChoices],
+        removedCurses: [...removedCurses],
+        previousLifeBuild: previousLifeBuild ? {
+            data: previousLifeBuild.data,
+            selected: previousLifeBuild.selected,
+            stats: previousLifeBuild.stats,
+            attributePointsBought: previousLifeBuild.attributePointsBought,
+            appearanceEthnicity: previousLifeBuild.appearanceEthnicity,
+            purchaseModes: previousLifeBuild.purchaseModes,
+            permanentChoices: previousLifeBuild.permanentChoices,
+            cursedChoices: previousLifeBuild.cursedChoices
+        } : null
+    };
+
+}
+function exportJSON() {
+    const blob = new Blob([JSON.stringify(buildData(), null, 2)], { type: "application/json" });
+    download(blob, "karma-build.json");
+}
 function download(blob, name) { let a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href) }
 function selectedChoices() {
     return data.sections.flatMap(section => section.items
@@ -544,11 +885,15 @@ function renderSummary() {
         ? `<div class="summary-sections">${[...grouped].map(([title, entries]) => `<section class="summary-section"><h3>${escapeHTML(title)}</h3><ul>${entries.map(entry => {
             if (entry.ethnicity) return `<li><strong>Ethnicity:</strong> ${escapeHTML(entry.ethnicity)}</li>`;
             const { section, item } = entry;
-            return `<li><strong>${escapeHTML(item.name)}</strong> <span class="muted">(${escapeHTML(displayedCost(section, item))})</span>${showDescriptions ? `<p>${escapeHTML(item.description || "No description provided.")}</p>` : ""}</li>`;
+            const partLabel = section.id.startsWith("appearance-")
+                ? `${escapeHTML(section.title.replace(/^Appearance:\s*/, ""))}: `
+                : "";
+            return `<li>${partLabel}<strong>${escapeHTML(item.name)}</strong> <span class="muted">(${escapeHTML(displayedCost(section, item))})</span>${showDescriptions ? `<p>${escapeHTML(item.description || "No description provided.")}</p>` : ""}</li>`;
         }).join("")}</ul></section>`).join("")}${attributeEntries.length ? `<section class="summary-section"><h3>Attributes</h3><ul>${attributeEntries.join("")}</ul></section>` : ""}</div>`
         : attributeEntries.length
             ? `<div class="summary-sections"><section class="summary-section"><h3>Attributes</h3><ul>${attributeEntries.join("")}</ul></section></div>`
             : "<p>No choices selected yet.</p>";
+
     const separator = $("#separate-choice-rows").checked ? "\n" : ", ";
     const titles = choices.map(({ item }) => item.name);
     if (appearanceEthnicity.trim()) titles.unshift(`Ethnicity: ${appearanceEthnicity.trim()}`);
@@ -558,60 +903,243 @@ function renderSummary() {
         return `stat:${attribute.id}=${allocated}`;
     });
     $("#choice-titles").value = titles.join(separator);
-    $("#choice-ids").value = [...choices.map(({ item }) => item.id), ...attributeIds].join(separator);
+    const choiceIdsWithModes = choices.flatMap(({ section, item }) => isPermanentEligible(section)
+        ? [item.id, `purchase-mode:${item.id}=${purchaseMode(item.id)}`]
+        : [item.id]);
+    const startingStats = Number(data.stats?.starting) || 0;
+    $("#choice-ids").value = [
+        ...choiceIdsWithModes,
+        ...attributeIds,
+        `points=${points}`,
+        `starting-attribute-points=${startingStats}`,
+        `attribute-points-bought=${attributePointsBought}`,
+        `attribute-points-sold=${attributePointsSold}`
+    ].join(separator);
+    renderPreviousLifeSummary(showDescriptions);
+}
+function renderPreviousLifeSummary(showDescriptions) {
+    const build = previousLifeBuild;
+    const entries = (Array.isArray(build?.selected) ? build.selected : []).map(id => {
+        const section = build.data?.sections?.find(candidate => candidate.items?.some(item => item.id === id));
+        const item = section?.items.find(candidate => candidate.id === id) || findChoice(id)?.item;
+        if (!item) return null;
+        return { section, item };
+    }).filter(Boolean);
+    const groups = new Map();
+    entries.forEach(({ section, item }) => {
+        const title = section?.title || findChoice(item.id)?.section.title || "Choices";
+        if (!groups.has(title)) groups.set(title, []);
+        groups.get(title).push({ section: section || findChoice(item.id)?.section, item });
+    });
+    const content = groups.size
+        ? `<div class="summary-sections">${[...groups].map(([title, items]) => `<section class="summary-section"><h3>${escapeHTML(title)}</h3><ul>${items.map(({ section, item }) => {
+            const mode = build.purchaseModes?.[item.id]
+                || (isPermanentDrawback(section || findChoice(item.id)?.section, item) ? "lifetime" : "permanent");
+            const originalCost = Number(item.cost) || 0;
+            const oldCost = mode === "permanent"
+                ? (isPermanentDrawback(section || findChoice(item.id)?.section, item) ? originalCost * 3 : originalCost)
+                : lifetimeDiscountEligible(section || findChoice(item.id)?.section, item) ? originalCost / 2 : originalCost;
+            return `<li><strong>${escapeHTML(item.name)}</strong> <span class="muted">(${escapeHTML(costLabel(oldCost))} · ${mode === "permanent" ? "Permanent" : "Lifetime"})</span>${showDescriptions && item.description ? `<p>${escapeHTML(item.description)}</p>` : ""}</li>`;
+        }).join("")}</ul></section>`).join("")}</div>`
+        : `<p>${build ? "No previous-life choices were found in this build." : "Import a saved build JSON to view its previous-life choices."}</p>`;
+    $("#previous-life-summary-content").innerHTML = content;
+    const oldStats = build?.stats || {};
+    const statEntries = (build?.data?.stats?.attributes || data.stats?.attributes || []).map(attribute =>
+        `stat:${attribute.id}=${Math.max(0, Number(oldStats[attribute.id]) || 0)}`
+    );
+    const previousSeparator = $("#separate-previous-life-rows").checked ? "\n" : ", ";
+    const oldIdsWithModes = entries.flatMap(({ section, item }) => {
+        if (!isPermanentEligible(section || findChoice(item.id)?.section)) return [item.id];
+        const mode = build.purchaseModes?.[item.id]
+            || (build.permanentChoices?.includes(item.id) ? "permanent" : "lifetime");
+        return [item.id, `purchase-mode:${item.id}=${mode}`];
+    });
+    const oldTitles = entries.map(({ item }) => item.name);
+    if (build?.appearanceEthnicity) {
+        oldTitles.unshift(`Ethnicity: ${build.appearanceEthnicity}`);
+    }
+    (build?.data?.stats?.attributes || data.stats?.attributes || []).forEach(attribute => {
+        oldTitles.push(`${attribute.name}: ${Math.max(0, Number(oldStats[attribute.id]) || 0)} allocated`);
+    });
+    $("#previous-life-choice-titles").value = oldTitles.join(previousSeparator);
+    $("#previous-life-choice-ids").value = [...oldIdsWithModes, ...statEntries, `attribute-points-bought=${Math.max(0, Number(build?.attributePointsBought) || 0)}`].join(previousSeparator);
 }
 function openSummary() {
+    summaryView = "next-life";
     renderSummary();
     $("#choice-import-status").textContent = "";
+    updateSummaryView();
     $("#summary-modal").classList.add("open");
 }
-function importChoiceIds() {
-    const tokens = $("#choice-import").value.split(/[,\s]+/).filter(Boolean);
-    if (!tokens.length) {
-        selected.clear();
-        clearUnavailableSelections();
-        save();
-        render();
-        renderSummary();
-        $("#choice-import-status").textContent = "Selections cleared.";
-        return;
-    }
+function updateSummaryView() {
+    const previous = summaryView === "previous-life";
+    $("#next-life-panel").hidden = previous;
+    $("#previous-life-panel").hidden = !previous;
+    $("#summary-next-tab").classList.toggle("active", !previous);
+    $("#summary-previous-tab").classList.toggle("active", previous);
+    $("#summary-next-tab").setAttribute("aria-selected", String(!previous));
+    $("#summary-previous-tab").setAttribute("aria-selected", String(previous));
+}
+function parseBuildText(text) {
     const requested = new Set();
     const importedStats = {};
+    const importedModes = {};
     let hasStats = false;
+    let importedPoints = null;
+    let importedStartingAttributePoints = null;
+    let importedAttributePointsBought = null;
+    let importedAttributePointsSold = null;
     const errors = [];
-    tokens.forEach(token => {
+
+    String(text || "").split(/[,\s]+/).filter(Boolean).forEach(token => {
         const statToken = token.match(/^stat:([a-zA-Z0-9_-]+)=(\d+)$/);
+        const pointsToken = token.match(/^points=(-?\d+(?:\.\d+)?)$/);
+        const startingAttrToken = token.match(/^starting-attribute-points=(\d+)$/);
+        const boughtToken = token.match(/^attribute-points-bought=(\d+)$/);
+        const soldToken = token.match(/^attribute-points-sold=(\d+)$/);
+        const modeToken = token.match(/^purchase-mode:([a-zA-Z0-9_-]+)=(lifetime|permanent)$/);
+
         if (statToken) {
             const [, id, value] = statToken;
-            if (!data.stats?.attributes.some(attribute => attribute.id === id)) errors.push(`Unknown attribute: ${id}`);
+            if (!Number.isSafeInteger(Number(value))) errors.push(`Invalid attribute allocation: ${token}`);
+            else if (!data.stats?.attributes.some(attribute => attribute.id === id)) errors.push(`Unknown attribute: ${id}`);
             else {
                 importedStats[id] = Number(value);
                 hasStats = true;
             }
         } else if (token.startsWith("stat:")) {
             errors.push(`Invalid attribute allocation: ${token}`);
+        } else if (pointsToken) {
+            importedPoints = Number(pointsToken[1]);
+        } else if (token.startsWith("points=")) {
+            errors.push(`Invalid points value: ${token}`);
+        } else if (startingAttrToken) {
+            importedStartingAttributePoints = Number(startingAttrToken[1]);
+        } else if (token.startsWith("starting-attribute-points=")) {
+            errors.push(`Invalid starting attribute points value: ${token}`);
+        } else if (boughtToken) {
+            const value = Number(boughtToken[1]);
+            if (!Number.isSafeInteger(value)) errors.push(`Invalid bought attribute points value: ${token}`);
+            else importedAttributePointsBought = value;
+        } else if (token.startsWith("attribute-points-bought=")) {
+            errors.push(`Invalid bought attribute points value: ${token}`);
+        } else if (soldToken) {
+            const value = Number(soldToken[1]);
+            if (!Number.isSafeInteger(value)) errors.push(`Invalid sold attribute points value: ${token}`);
+            else importedAttributePointsSold = value;
+        } else if (token.startsWith("attribute-points-sold=")) {
+            errors.push(`Invalid sold attribute points value: ${token}`);
+        } else if (modeToken) {
+            importedModes[modeToken[1]] = modeToken[2];
+        } else if (token.startsWith("purchase-mode:")) {
+            errors.push(`Invalid purchase mode: ${token}`);
         } else {
             requested.add(token);
         }
     });
+
+    const unknown = [...requested].filter(id => !findChoice(id));
+    if (unknown.length) errors.push(`Unknown choice ID${unknown.length === 1 ? "" : "s"}: ${unknown.join(", ")}`);
+    Object.entries(importedModes).forEach(([id]) => {
+        const choice = findChoice(id);
+        if (!requested.has(id)) errors.push(`Purchase mode without choice ID: ${id}`);
+        else if (!choice || !isPermanentEligible(choice.section)) errors.push(`Purchase mode is not valid for choice: ${id}`);
+    });
+
+    return {
+        requested,
+        importedStats,
+        importedModes,
+        hasStats,
+        importedPoints,
+        importedStartingAttributePoints,
+        importedAttributePointsBought,
+        importedAttributePointsSold,
+        errors
+    };
+}
+
+function importChoiceIds() {
+    const text = $("#choice-import").value;
+    if (!text.trim()) {
+        selected.clear();
+        previousLifeChoices.clear();
+        currentLifePermanentChoices.forEach(id => permanentChoices.delete(id));
+        currentLifePermanentChoices.clear();
+        purchaseModes = {};
+        attributePointsBought = 0;
+        attributePointsSold = 0;
+        stats = generateBirthStats();
+        if (data.stats) {
+            data.stats.starting = Object.values(stats).reduce((sum, val) => sum + val, 0);
+        }
+        clearUnavailableSelections();
+        save();
+        render();
+        renderSummary();
+        $("#choice-import-status").textContent = "Selections cleared and birth stats re-rolled.";
+        return;
+    }
+    const parsed = parseBuildText(text);
+    const {
+        requested,
+        importedStats,
+        importedModes,
+        hasStats,
+        importedPoints,
+        importedStartingAttributePoints,
+        importedAttributePointsBought,
+        importedAttributePointsSold,
+        errors
+    } = parsed;
     if (errors.length) {
         $("#choice-import-status").textContent = errors.join("; ");
         return;
     }
-    const unknown = [...requested].filter(id => !findChoice(id));
-    if (unknown.length) {
-        $("#choice-import-status").textContent = `Unknown choice ID${unknown.length === 1 ? "" : "s"}: ${unknown.join(", ")}`;
-        return;
-    }
-    const previous = selected, previousStats = stats;
+    const previous = selected, previousStats = stats, previousModes = purchaseModes;
+    const previousPermanentChoices = new Set(permanentChoices);
+    const previousCurrentLifePermanentChoices = new Set(currentLifePermanentChoices);
+    const previousAttributePointsBought = attributePointsBought;
+    const previousPoints = points;
+    const previousStartingStats = data.stats?.starting;
+    const previousAttributePointsSold = attributePointsSold;
     selected = requested;
+    purchaseModes = Object.fromEntries([...requested].flatMap(id => {
+        const choice = findChoice(id);
+        return choice && isPermanentEligible(choice.section)
+            ? [[id, importedModes[id] || (permanentChoices.has(id) ? "permanent" : purchaseMode(id))]]
+            : [];
+    }));
+    [...currentLifePermanentChoices].forEach(id => {
+        if (!requested.has(id)) {
+            currentLifePermanentChoices.delete(id);
+            permanentChoices.delete(id);
+        }
+    });
+    requested.forEach(id => {
+        const choice = findChoice(id);
+        if (!choice || !canCarryPermanently(choice.section, choice.item)) return;
+        if (purchaseModes[id] === "permanent") {
+            if (!permanentChoices.has(id)) currentLifePermanentChoices.add(id);
+            permanentChoices.add(id);
+        } else {
+            if (currentLifePermanentChoices.has(id)) permanentChoices.delete(id);
+            currentLifePermanentChoices.delete(id);
+        }
+    });
     if (hasStats) {
         stats = Object.fromEntries(data.stats.attributes.map(attribute => [
             attribute.id,
             importedStats[attribute.id] ?? 0
         ]));
     }
+    if (importedPoints !== null) points = importedPoints;
+    if (importedStartingAttributePoints !== null && data.stats) {
+        data.stats.starting = importedStartingAttributePoints;
+    }
+    if (importedAttributePointsBought !== null) attributePointsBought = importedAttributePointsBought;
+    if (importedAttributePointsSold !== null) attributePointsSold = importedAttributePointsSold;
+
     let reason = hasStats && !allocationsWithinStatLimits() ? "An attribute exceeds the limit set by Constitution." : "";
     for (const { section, item } of selectedChoices()) {
         if (reason) break;
@@ -630,18 +1158,238 @@ function importChoiceIds() {
     if (reason) {
         selected = previous;
         stats = previousStats;
+        purchaseModes = previousModes;
+        permanentChoices = previousPermanentChoices;
+        currentLifePermanentChoices = previousCurrentLifePermanentChoices;
+        points = previousPoints;
+        if (data.stats && previousStartingStats !== undefined) data.stats.starting = previousStartingStats;
+        attributePointsBought = previousAttributePointsBought;
+        attributePointsSold = previousAttributePointsSold;
         $("#choice-import-status").textContent = reason;
         return;
     }
+    previousLifeChoices.clear();
     clearUnavailableSelections();
     save();
     render();
     renderSummary();
-    $("#choice-import-status").textContent = `${selected.size} choice${selected.size === 1 ? "" : "s"} and ${hasStats ? "attribute allocations" : "no attribute allocations"} imported.`;
+    $("#choice-import-status").textContent = `${selected.size} choice${selected.size === 1 ? "" : "s"}, ${hasStats ? "attribute allocations" : "no attribute allocations"}${importedAttributePointsBought !== null ? `, and ${importedAttributePointsBought} bought attribute points` : ""} imported.`;
 }
-function importFile(file) { let r = new FileReader(); r.onload = () => { try { let obj = JSON.parse(r.result); if (obj.data) { const legacySelections = migrateSelectedPatron(obj.selected || [], obj.data); data = placePatronAfterPast(addDefaultChoiceMetadata(window.KARMA_CONTENT_SYNC.merge(DEFAULT, migratePatronSections(obj.data), null))); selected = legacySelections; points = Number(obj.points) || 0; stats = obj.stats || {}; attributePointsBought = Number(obj.attributePointsBought) || 0; attributePointsSold = Number(obj.attributePointsSold) || 0; appearanceEthnicity = String(obj.appearanceEthnicity || "") } else { data = placePatronAfterPast(addDefaultChoiceMetadata(window.KARMA_CONTENT_SYNC.merge(DEFAULT, migratePatronSections(obj), null))); selected.clear(); appearanceEthnicity = "" } localStorage.setItem("karma-data-base", JSON.stringify(DEFAULT)); clearUnavailableSelections(); save(); render(); alert("Import complete.") } catch (e) { alert("Could not import this file: " + e.message) } }; r.readAsText(file) }
+
+function applyPreviousLifeBuild(previousBuild, status) {
+    if (!previousBuild || !Array.isArray(previousBuild.selected)) {
+        throw new Error("This is not a build with selected choices.");
+    }
+    const previousModes = previousBuild.purchaseModes || {};
+    const permanentIds = new Set();
+    const cursedIds = new Set();
+
+    (Array.isArray(previousBuild.permanentChoices) ? previousBuild.permanentChoices : []).forEach(id => {
+        const choice = findChoice(id);
+        if (choice && canCarryPermanently(choice.section, choice.item)) permanentIds.add(id);
+    });
+
+    (Array.isArray(previousBuild.cursedChoices) ? previousBuild.cursedChoices : []).forEach(id => {
+        const choice = findChoice(id);
+        if (choice && isPermanentDrawback(choice.section, choice.item)) cursedIds.add(id);
+    });
+
+    previousBuild.selected.forEach(id => {
+        const choice = findChoice(id);
+        if (!choice || !isPermanentEligible(choice.section)) return;
+        const defaultMode = isPermanentDrawback(choice.section, choice.item) ? "lifetime" : "permanent";
+        const mode = previousModes[id] || (previousBuild.permanentChoices?.includes(id) ? "permanent" : defaultMode);
+        if (isPermanentDrawback(choice.section, choice.item)) {
+            if (mode === "permanent") cursedIds.add(id);
+            return;
+        }
+        if (mode === "permanent" && canCarryPermanently(choice.section, choice.item)) {
+            permanentIds.add(id);
+        }
+    });
+
+    const unavailablePermanent = [...permanentIds].filter(id => {
+        const choice = findChoice(id);
+        return !choice || !canCarryPermanently(choice.section, choice.item);
+    });
+    if (unavailablePermanent.length) {
+        throw new Error(`Unknown permanent choice${unavailablePermanent.length === 1 ? "" : "s"}: ${unavailablePermanent.join(", ")}`);
+    }
+
+    previousLifeBuild = previousBuild;
+
+    cursedIds.forEach(id => {
+        const choice = findChoice(id);
+        if (choice?.section.mode !== "single") {
+            selected.delete(id);
+        }
+        currentLifePermanentChoices.delete(id);
+        permanentChoices.delete(id);
+        removedCurses.delete(id);
+    });
+
+    permanentChoices = new Set([
+        ...[...permanentChoices].filter(id => {
+            const choice = findChoice(id);
+            return choice && canCarryPermanently(choice.section, choice.item);
+        }),
+        ...[...permanentIds].filter(id => {
+            const choice = findChoice(id);
+            return choice && canCarryPermanently(choice.section, choice.item);
+        })
+    ]);
+    currentLifePermanentChoices = new Set([...currentLifePermanentChoices].filter(id => !permanentIds.has(id)));
+    currentLifePermanentChoices = new Set([...currentLifePermanentChoices].filter(id => !permanentIds.has(id)));
+
+    cursedChoices = new Set([...cursedChoices, ...cursedIds]);
+
+    permanentIds.forEach(id => {
+        const choice = findChoice(id);
+        if (!choice) return;
+        if (choice.section.mode === "single") {
+            choice.section.items.forEach(item => selected.delete(item.id));
+        }
+        selected.add(id);
+    });
+
+    clearUnavailableSelections();
+    previousLifeChoices = new Set([...permanentIds, ...cursedChoices]);
+    save();
+    render();
+    renderSummary();
+    status.textContent = `Imported ${permanentIds.size} owned choice${permanentIds.size === 1 ? "" : "s"} and ${cursedIds.size} cursed point-reward choice${cursedIds.size === 1 ? "" : "s"}. Lifetime choices were not selected for you.`;
+}
+
+function importPreviousLifeText() {
+    const status = $("#previous-life-text-import-status");
+    const parsed = parseBuildText($("#previous-life-text-import").value);
+    if (parsed.errors.length) {
+        status.textContent = parsed.errors.join("; ");
+        return;
+    }
+    if (!parsed.requested.size && !parsed.hasStats && parsed.importedAttributePointsBought === null) {
+        status.textContent = "Paste choice IDs, stat allocations, or bought attribute points to import.";
+        return;
+    }
+    const importedStats = parsed.hasStats
+        ? Object.fromEntries(data.stats.attributes.map(attribute => [attribute.id, parsed.importedStats[attribute.id] ?? 0]))
+        : {};
+    const previousBuild = {
+        data: clone(data),
+        selected: [...parsed.requested],
+        stats: importedStats,
+        attributePointsBought: parsed.importedAttributePointsBought ?? 0,
+        purchaseModes: Object.fromEntries([...parsed.requested].flatMap(id => {
+            const choice = findChoice(id);
+            return choice && isPermanentEligible(choice.section)
+                ? [[id, parsed.importedModes[id] || "lifetime"]]
+                : [];
+        })),
+        permanentChoices: []
+    };
+    try {
+        applyPreviousLifeBuild(previousBuild, status);
+    } catch (error) {
+        status.textContent = `Could not import previous life: ${error.message}`;
+    }
+}
+function importPreviousLife(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+        const status = $("#previous-life-import-status");
+        try {
+            const previousBuild = JSON.parse(reader.result);
+            applyPreviousLifeBuild(previousBuild, status);
+        } catch (error) {
+            status.textContent = `Could not import previous life: ${error.message}`;
+        }
+    };
+    reader.readAsText(file);
+}
+function importFile(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+        try {
+            const obj = JSON.parse(reader.result);
+            if (obj.data) {
+                const legacySelections = migrateSelectedPatron(obj.selected || [], obj.data);
+                data = placePatronAfterPast(addDefaultChoiceMetadata(window.KARMA_CONTENT_SYNC.merge(
+                    DEFAULT, migratePatronSections(obj.data), null
+                )));
+                selected = legacySelections;
+                points = Number(obj.points) || 0;
+                stats = obj.stats || {};
+                attributePointsBought = Number(obj.attributePointsBought) || 0;
+                attributePointsSold = Number(obj.attributePointsSold) || 0;
+                appearanceEthnicity = String(obj.appearanceEthnicity || "");
+                purchaseModes = obj.purchaseModes && typeof obj.purchaseModes === "object" ? obj.purchaseModes : {};
+                permanentChoices = new Set((Array.isArray(obj.permanentChoices) ? obj.permanentChoices : []).filter(id => {
+                    const choice = findChoice(id);
+                    return choice && canCarryPermanently(choice.section, choice.item);
+                }));
+                currentLifePermanentChoices = new Set((Array.isArray(obj.currentLifePermanentChoices) ? obj.currentLifePermanentChoices : []).filter(id => permanentChoices.has(id)));
+                previousLifeChoices = new Set(Array.isArray(obj.previousLifeChoices) ? obj.previousLifeChoices : []);
+                cursedChoices = new Set(Array.isArray(obj.cursedChoices) ? obj.cursedChoices : []);
+                removedCurses = new Set(Array.isArray(obj.removedCurses) ? obj.removedCurses : []);
+                previousLifeBuild = obj.previousLifeBuild || null;
+                selected.forEach(id => {
+                    const choice = findChoice(id);
+                    if (purchaseModes[id] === "permanent" && choice && canCarryPermanently(choice.section, choice.item)) {
+                        if (!permanentChoices.has(id)) currentLifePermanentChoices.add(id);
+                        permanentChoices.add(id);
+                    } else if (purchaseModes[id] === "lifetime" && choice && canCarryPermanently(choice.section, choice.item)) {
+                        if (currentLifePermanentChoices.has(id)) permanentChoices.delete(id);
+                        currentLifePermanentChoices.delete(id);
+                    }
+                });
+            } else {
+                data = placePatronAfterPast(addDefaultChoiceMetadata(window.KARMA_CONTENT_SYNC.merge(
+                    DEFAULT, migratePatronSections(obj), null
+                )));
+                selected.clear();
+                appearanceEthnicity = "";
+                purchaseModes = {};
+                permanentChoices.clear();
+                currentLifePermanentChoices.clear();
+                previousLifeChoices.clear();
+                cursedChoices.clear();
+                removedCurses.clear();
+                previousLifeBuild = null;
+            }
+            localStorage.setItem("karma-data-base", JSON.stringify(DEFAULT));
+            clearUnavailableSelections();
+            save();
+            render();
+            alert("Import complete.");
+        } catch (error) {
+            alert("Could not import this file: " + error.message);
+        }
+    };
+    reader.readAsText(file);
+}
 document.addEventListener("click", e => {
-    const card = e.target.closest(".card[data-id]"); if (card) toggle(card.dataset.id);
+    if (e.target.closest("#summary-next-tab")) {
+        summaryView = "next-life";
+        updateSummaryView();
+        return;
+    }
+    if (e.target.closest("#summary-previous-tab")) {
+        summaryView = "previous-life";
+        renderSummary();
+        updateSummaryView();
+        return;
+    }
+    const curseButton = e.target.closest("[data-remove-curse]");
+    if (curseButton) {
+        removeCurse(curseButton.dataset.removeCurse);
+        return;
+    }
+    const purchaseOption = e.target.closest("[data-purchase-mode][data-id]");
+    if (purchaseOption) {
+        choosePurchaseMode(purchaseOption.dataset.id, purchaseOption.dataset.purchaseMode);
+        return;
+    }
+    const card = e.target.closest(".card-main[role=\"button\"]"); if (card) toggle(card.closest(".card[data-id]").dataset.id);
     const alignmentChoice = e.target.closest("[data-alignment-choice]");
     if (alignmentChoice) {
         const accordionId = alignmentChoice.closest(".alignment-option").id;
@@ -698,22 +1446,32 @@ document.addEventListener("click", e => {
         else openSections.add(section.id);
         render();
     }
-    if (e.target.closest("#reset")) { if (confirm("Reset selections, stat allocations, appearance notes, and bought or sold attribute points? Spent karma will not be refunded.")) { selected.clear(); stats = {}; appearanceEthnicity = ""; attributePointsBought = 0; attributePointsSold = 0; save(); render() } }
+    if (e.target.closest("#reset")) {
+        if (confirm("Reset this life’s choices, previous-life imports, permanent purchases, stats, appearance notes, and bought or sold attribute points? Spent karma will not be refunded.")) {
+            resetLifeState();
+            save();
+            render();
+        }
+    }
     if (e.target.closest("#summary")) openSummary();
     if (e.target.closest("#close-summary")) $("#summary-modal").classList.remove("open");
     if (e.target.id === "summary-modal") e.target.classList.remove("open");
     if (e.target.closest("#import-choices")) importChoiceIds();
+    if (e.target.closest("#import-previous-life-text")) importPreviousLifeText();
     const copyButton = e.target.closest("[data-copy-output]");
     if (copyButton) {
         const output = document.getElementById(copyButton.dataset.copyOutput);
+        const status = copyButton.closest("#previous-life-panel")
+            ? $("#previous-life-text-import-status")
+            : $("#choice-import-status");
         output.select();
         if (navigator.clipboard?.writeText) {
             navigator.clipboard.writeText(output.value).then(
-                () => { $("#choice-import-status").textContent = "Copied to clipboard."; },
-                () => { $("#choice-import-status").textContent = "Copy was blocked. Select and copy the text manually."; }
+                () => { status.textContent = "Copied to clipboard."; },
+                () => { status.textContent = "Copy was blocked. Select and copy the text manually."; }
             );
         } else {
-            $("#choice-import-status").textContent = "Select and copy the text manually.";
+            status.textContent = "Select and copy the text manually.";
         }
     }
     if (e.target.closest("#export")) exportJSON();
@@ -744,10 +1502,12 @@ document.addEventListener("change", e => {
         stats[id] = nextValue;
         clearUnavailableSelections();
         save();
+        clearUnavailableSelections();
+        save();
         render();
     }
 });
-document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches(".card[data-id]")) { e.preventDefault(); toggle(e.target.dataset.id) } });
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches(".card-main[role=\"button\"]")) { e.preventDefault(); toggle(e.target.closest(".card[data-id]").dataset.id) } });
 document.addEventListener("input", e => {
     if (e.target.id === "search") render();
     if (e.target.id === "appearance-ethnicity-input") {
@@ -757,8 +1517,18 @@ document.addEventListener("input", e => {
     }
 });
 document.addEventListener("change", e => {
-    if (e.target.id === "separate-choice-rows" || e.target.id === "show-summary-descriptions") renderSummary();
+    if (e.target.id === "separate-choice-rows" || e.target.id === "separate-previous-life-rows" || e.target.id === "show-summary-descriptions") renderSummary();
 });
 $("#import").addEventListener("change", e => { if (e.target.files[0]) importFile(e.target.files[0]); e.target.value = "" });
-$("#save-build").addEventListener("click", () => { save(); let build = { data, selected: [...selected], points, stats, attributePointsBought, attributePointsSold, appearanceEthnicity }; download(new Blob([JSON.stringify(build, null, 2)], { type: "application/json" }), "karma-build.json"); });
+document.addEventListener("change", e => {
+    if (e.target.id !== "import-previous-life-file") return;
+    if (e.target.files[0]) importPreviousLife(e.target.files[0]);
+    e.target.value = "";
+});
+$("#save-build").addEventListener("click", () => {
+    save();
+    download(new Blob([JSON.stringify(buildData(), null, 2)], { type: "application/json" }), "karma-build.json");
+});
+resetLifeState();
+save();
 render();

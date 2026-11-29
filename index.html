@@ -96,7 +96,6 @@
             </div>
             <div class="progress"><span id="progress"></span></div>
             <button id="save-build" class="primary">Save build</button>
-            <button id="export">Export</button>
             <label style="cursor:pointer;">
                 <input id="import" type="file" accept=".json,application/json" hidden>
                 <span class="tag">Import JSON</span>
@@ -106,21 +105,47 @@
 
     <div class="modal" id="summary-modal">
         <div class="modal-card">
-            <h2>Your next life</h2>
+            <div class="summary-tabs" role="tablist" aria-label="Life summary">
+                <button type="button" class="summary-tab active" id="summary-next-tab" role="tab" aria-selected="true">Your next life</button>
+                <button type="button" class="summary-tab" id="summary-previous-tab" role="tab" aria-selected="false">Your previous life</button>
+            </div>
             <label class="summary-option"><input id="show-summary-descriptions" type="checkbox"> Show choice descriptions</label>
-            <div id="summary-content"></div>
-            <section class="summary-build-form">
+            <section id="next-life-panel" role="tabpanel">
+                <div id="summary-content"></div>
+                <section class="summary-build-form">
                 <h3>Build Form</h3>
                 <label class="summary-option"><input id="separate-choice-rows" type="checkbox"> Separate choice titles by row</label>
                 <div class="summary-output-grid">
                     <label>Current activated choice titles<textarea id="choice-titles" readonly rows="5"></textarea><button type="button" data-copy-output="choice-titles">Copy titles</button></label>
                     <label>Current choice IDs and attribute allocations<textarea id="choice-ids" readonly rows="5"></textarea><button type="button" data-copy-output="choice-ids">Copy build IDs</button></label>
                 </div>
-                <label>Import build choices and attributes<textarea id="choice-import" rows="4" placeholder="Paste choice IDs and stat allocations (for example, stat:constitution=5) separated by commas, spaces, or new lines. Leave empty to clear choices."></textarea></label>
+                <label>Import build choices and attributes<textarea id="choice-import" rows="4" placeholder="Paste choice IDs, purchase-mode:id=permanent, and stat allocations (for example, stat:constitution=5) separated by commas, spaces, or new lines. Leave empty to clear choices."></textarea></label>
                 <div class="summary-import-actions">
                     <button type="button" class="primary" id="import-choices">Import build / clear choices if empty</button>
                     <span class="muted small" id="choice-import-status" role="status"></span>
                 </div>
+                </section>
+            </section>
+            <section id="previous-life-panel" role="tabpanel" hidden>
+                <div id="previous-life-summary-content"></div>
+                <div class="previous-life-import">
+                    <label class="primary-button" for="import-previous-life-file">Import previous life JSON</label>
+                    <input id="import-previous-life-file" type="file" accept=".json,application/json" hidden>
+                    <span class="muted small" id="previous-life-import-status" role="status"></span>
+                </div>
+                <section class="summary-build-form">
+                    <h3>Previous Life Build Form</h3>
+                    <label class="summary-option"><input id="separate-previous-life-rows" type="checkbox"> Separate choice titles by row</label>
+                    <div class="summary-output-grid">
+                        <label>Previous-life choice titles<textarea id="previous-life-choice-titles" readonly rows="5"></textarea><button type="button" data-copy-output="previous-life-choice-titles">Copy titles</button></label>
+                        <label>Previous-life choice IDs and attribute allocations<textarea id="previous-life-choice-ids" readonly rows="5"></textarea><button type="button" data-copy-output="previous-life-choice-ids">Copy build IDs</button></label>
+                    </div>
+                    <label>Import previous-life choices and attributes<textarea id="previous-life-text-import" rows="4" placeholder="Paste choice IDs, purchase-mode:id=permanent, stat allocations (for example, stat:constitution=5), and attribute-points-bought=10, separated by commas, spaces, or new lines."></textarea></label>
+                    <div class="summary-import-actions">
+                        <button type="button" class="primary" id="import-previous-life-text">Import previous life text</button>
+                        <span class="muted small" id="previous-life-text-import-status" role="status"></span>
+                    </div>
+                </section>
             </section>
             <div class="form-actions"><button id="close-summary">Close</button></div>
         </div>
