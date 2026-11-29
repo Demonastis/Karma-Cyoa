@@ -1958,7 +1958,7 @@ window.KARMA_DATA = {
         {
           "id": "golden-apple-of-my-eye",
           "name": "Golden Apple of My Eye",
-          "cost": 20,
+          "cost": -20,
           "description": "Someone is infatuated with you. They can become irrationally protective, insisting they know what is best for you."
         },
         {
