@@ -140,6 +140,10 @@ function selectedWorldType() {
     const section = data.sections.find(item => item.id === "world-type");
     return section?.items.find(item => selected.has(item.id));
 }
+function selectedSingleChoiceId(sectionId) {
+    const section = data.sections.find(item => item.id === sectionId);
+    return section?.items.find(item => selected.has(item.id))?.id;
+}
 function worldAffinity(item, worldId = selectedWorldType()?.id) {
     const affinity = Number(item.worldAffinities?.[worldId]) || 0;
     return Math.max(0, Math.min(100, affinity));
@@ -258,6 +262,7 @@ function sectionAvailable(section) {
     const patrons = selectedPatrons();
     const alignments = patronAlignments();
     if (section.id === "local-power-talent" && !selectedWorldType()) return false;
+    if (section.id === "known-world" && !["world-type", "timeline", "genre"].every(selectedSingleChoiceId)) return false;
     if (section.requiresPatron === true && !patrons.length) return false;
     if (typeof section.requiresPatron === "string" && !patrons.some(patron => patron.id === section.requiresPatron)) return false;
     if (section.requiresAlignment === true && !alignments.size) return false;
@@ -266,6 +271,11 @@ function sectionAvailable(section) {
 }
 function itemAvailable(section, item) {
     return sectionAvailable(section)
+        && (section.id !== "known-world" || (
+            item.worldTypeId === selectedSingleChoiceId("world-type")
+            && item.timelineId === selectedSingleChoiceId("timeline")
+            && item.genreId === selectedSingleChoiceId("genre")
+        ))
         && (section.id === "patron-choices" || !item.alignment || item.alignment === selectedAlignment()?.alignment || section.id === "patron-alignment")
         && (!item.requiresPatron || selectedPatrons().some(patron => patron.id === item.requiresPatron));
 }
