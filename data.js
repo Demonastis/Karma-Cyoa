@@ -950,6 +950,9 @@ window.KARMA_DATA = {
           "id": "insect-race",
           "name": "Race Change to Insect",
           "cost": -40,
+          "requires": [
+            "animal-race"
+          ],
           "description": "Become a random insect based on your stat allocation and background. Example: high Intelligence and an interdependent background may result in becoming an ant."
         }
       ]
@@ -964,7 +967,7 @@ window.KARMA_DATA = {
           "id": "old-soul",
           "name": "Old Soul",
           "cost": 30,
-          "description": "Your soul retains memories of your current life into the next, awakening randomly or during distressing events."
+          "description": "Your soul retains memories of your current life into the next, awakening randomly from the age 6-12 or younger during distressing events which can be helpful to know how you died."
         },
         {
           "id": "self-made-destiny",
@@ -2051,6 +2054,16 @@ window.KARMA_DATA = {
           "name": "Depressed",
           "cost": -20,
           "description": "You experience a persistent feeling of sadness."
+        }
+        ,
+        {
+          "id": "older-than-16",
+          "name": "older than 16",
+          "cost": -20,
+          "requires": [
+            "old-soul"
+          ],
+          "description": "Your Previous Memories is harder to remember. so much so that at the age of 16 younger you feel a form of déjà vu on things you've done in you're previous life. you wake your memories randomly from age 16-30 and much more likely during emotional highs."
         }
       ]
     },
