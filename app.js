@@ -21,10 +21,10 @@ let nextLifeSnapshot = null;
 let summaryView = "next-life";
 const openGroups = new Set(), openSections = new Set();
 let statsOpen = false;
-// --- SETTINGS CONFIGURATION ---
+
 const DEFAULT_SETTINGS = {
     showPatrons: true,
-    statAllocationMode: "weighted", // "weighted" | "standard-30" | "risky-random"
+    statAllocationMode: "weighted", 
     allowNegativeKarma: false,
     autoExpandSections: false,
     skipResetConfirm: false
@@ -47,7 +47,6 @@ function saveSettings() {
 function injectSettingsUI() {
     if ($("#settings-modal")) return;
 
-    // 1. Add Settings button next to Reset choices / Karma Ledger
     const resetBtn = $("#reset");
     if (resetBtn && resetBtn.parentElement) {
         const settingsBtn = document.createElement("button");
@@ -62,10 +61,9 @@ function injectSettingsUI() {
         resetBtn.parentElement.insertBefore(settingsBtn, resetBtn);
     }
 
-    // 2. Inject Settings Modal into the page
     const modal = document.createElement("div");
     modal.id = "settings-modal";
-    modal.className = "modal"; // Reuses your existing modal styling
+    modal.className = "modal"; 
     modal.innerHTML = `
       <div class="modal-card settings-drawer-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
@@ -263,10 +261,8 @@ function switchBuilderLife(targetLife) {
     if (targetLife === activeLife) return;
 
     if (targetLife === "previous") {
-        // Save Next Life state before switching into Previous Life
         nextLifeSnapshot = captureCurrentLifeState();
 
-        // Initialize an empty Previous Life if none was imported yet
         if (!previousLifeBuild) {
             previousLifeBuild = {
                 data: clone(data),
@@ -284,7 +280,6 @@ function switchBuilderLife(targetLife) {
 
         activeLife = "previous";
         restoreLifeState(previousLifeBuild);
-        // Clear inherited locks while editing the past life itself
         permanentChoices.clear();
         currentLifePermanentChoices.clear();
         cursedChoices.clear();
@@ -408,7 +403,6 @@ function baseChoiceCost(item) {
     const conditionalCost = item.costWhenSelected;
     return Number(conditionalCost && selected.has(conditionalCost.choiceId) ? conditionalCost.cost : item.cost) || 0;
 }
-// Owning only makes sense for things you keep: physique, perks and powers.
 function freeItemIsOwned(section, item) {
     const category = purchaseCategory(section);
     return baseChoiceCost(item) === 0 && (category === "physique" || category === "perks" || category === "powers");
@@ -457,7 +451,7 @@ function displayedCost(section, item) {
     const discountLabel = Number.isInteger(discount) ? discount : discount.toFixed(1);
     return `${costText} · Local (${affinityLabel}% affinity${discount ? `, ${discountLabel}% off` : ""})${purchaseLabel}`;
 }
-// Each extra patron adds this much to the loan multiplier (1 patron = 1x, 2 = 2x, 3 = 3x ...).
+
 const PATRON_LOAN_STEP = 1;
 function selectedPatrons() {
     const section = data.sections.find(item => item.id === "patron-choices");
@@ -469,8 +463,6 @@ function selectedPatron() {
 function patronAlignments() {
     return new Set(selectedPatrons().map(patron => patron.alignment).filter(Boolean));
 }
-// Overall alignment of the chosen patrons. Good and Bad can never be mixed, so
-// whichever of those is present wins; Neutral patrons (and You) go with anybody.
 function selectedAlignment() {
     const alignments = patronAlignments();
     const alignment = ["good", "evil", "neutral"].find(key => alignments.has(key));
@@ -485,7 +477,6 @@ function sectionAvailable(section) {
     const alignments = patronAlignments();
     if (section.id === "local-power-talent" && !selectedWorldType()) return false;
     if (section.id === "known-world" && !["world-type", "timeline", "genre"].every(selectedSingleChoiceId)) return false;
-    // Only show World Companions if a Known World is selected
     if (section.id === "world-companions" && !selectedSingleChoiceId("known-world")) return false;
     if (section.requiresPatron === true && !patrons.length) return false;
     if (typeof section.requiresPatron === "string" && !patrons.some(patron => patron.id === section.requiresPatron)) return false;
@@ -508,7 +499,6 @@ function itemAvailable(section, item) {
             && matchesWorldCompatibility(item, "timelineIds", "timelineId", selectedSingleChoiceId("timeline"))
             && matchesWorldCompatibility(item, "genreIds", "genreId", selectedSingleChoiceId("genre"))
         ))
-        // Filter World Companions by the active Known World
         && (section.id !== "world-companions"
             || item.knownWorldId === "*"
             || item.knownWorldId === selectedSingleChoiceId("known-world"))
@@ -625,7 +615,6 @@ function selectedCost() {
         const choice = findChoice(id);
         if (choice) total += curseRemovalCost(choice.item);
     });
-    // Add custom companion karma costs
     customCompanions.forEach(comp => {
         total += Math.max(0, Number(comp.cost) || 0);
     });
@@ -937,7 +926,6 @@ function statTier(value) {
             return renderGroup(key, group);
         }).join("");
 
-        // Inside render() for geneticOpen:
         const geneticOpen = openGroups.has("genetic-predisposition") || Boolean(q) || settings.autoExpandSections;
 
         const physiqueMarkup = groups.has("physique") ? renderGroup("physique", groups.get("physique")) : "";
@@ -1577,7 +1565,6 @@ function importChoiceIds() {
     $("#choice-import-status").textContent = `${selected.size} choice${selected.size === 1 ? "" : "s"}, ${hasStats ? "attribute allocations" : "no attribute allocations"}${importedAttributePointsBought !== null ? `, and ${importedAttributePointsBought} bought attribute points` : ""} imported.`;
 }
 function syncPreviousLifeToNextLife(updatedBuild) {
-    // 1. Roll back items that came from the old previousLifeBuild
     previousLifeChoices.forEach(id => {
         const choice = findChoice(id);
         if (!choice) return;
@@ -1610,7 +1597,6 @@ function syncPreviousLifeToNextLife(updatedBuild) {
         return;
     }
 
-    // 2. Re-apply permanent choices and curses from the updated previous life
     const previousModes = updatedBuild.purchaseModes || {};
     const permanentIds = new Set((updatedBuild.permanentChoices || []).filter(id => {
         const choice = findChoice(id);
@@ -1871,7 +1857,6 @@ document.addEventListener("click", e => {
         return;
     }
 
-    // Inside document.addEventListener("click", e => { ... })
     if (e.target.closest("#open-settings")) {
         $("#settings-modal").classList.add("open");
         e.target.closest("#open-settings")?.setAttribute("aria-expanded", "true");
@@ -1899,7 +1884,6 @@ document.addEventListener("click", e => {
         render();
         return;
     }
-    // Update your existing #reset handler to check settings.skipResetConfirm:
     if (e.target.closest("#reset")) {
         if (settings.skipResetConfirm || confirm("Reset this life’s choices, previous-life imports, permanent purchases, stats, appearance notes, and bought or sold attribute points? Spent karma will not be refunded.")) {
             resetLifeState();
