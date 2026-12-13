@@ -14,13 +14,15 @@
     <div class="top">
         <div class="brand">Reincarnation Through Karma</div>
         <nav class="nav">
+            <button type="button" id="toggle-active-life">Next Life</button>
+
             <a href="index.html">Builder</a>
             <a href="guide.html">Rules & Guide</a>
             <a href="editor.html">Content Editor</a>
         </nav>
         <div class="actions">
             <button id="reset" class="danger">Reset choices</button>
-            <button id="summary">Summary</button>
+            <button id="summary">Karma Ledger</button>
         </div>
     </div>
 
@@ -112,6 +114,10 @@
             <label class="summary-option"><input id="show-summary-descriptions" type="checkbox"> Show choice descriptions</label>
             <section id="next-life-panel" role="tabpanel">
                 <div id="summary-content"></div>
+                <div class="summary-import-actions">
+                    <button type="button" class="danger" id="begin-new-life">Begin new life</button>
+                    <span class="muted small">Archive this build as your previous life and start fresh.</span>
+                </div>
                 <section class="summary-build-form">
                 <h3>Build Form</h3>
                 <label class="summary-option"><input id="separate-choice-rows" type="checkbox"> Separate choice titles by row</label>
@@ -152,6 +158,9 @@
     </div>
 
     <script src="data.js"></script>
+    <script src="known-worlds.js"></script>
+    <script src="known-world-companion.js"></script>
+    <script src="known-world-companion-loader.js"></script>
     <script src="content-sync.js"></script>
     <script src="app.js"></script>
 </body>
