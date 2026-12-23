@@ -1,0 +1,272 @@
+/* Attribute allocation and appearance builder. */
+
+/* Attributes & Stats */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 15px;
+}
+
+.stat-box {
+  background: var(--panel);
+  padding: 16px;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow-sm), var(--inner-light);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stat-box-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.stat-box-heading h3 {
+  margin: 0;
+  color: var(--accent2);
+  font-weight: 800;
+}
+
+.stat-box p {
+  color: var(--muted);
+  margin: 0;
+  min-height: 3em;
+  font-size: 0.92rem;
+}
+
+.stat-tier {
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent2);
+  border-radius: 0 10px 10px 0;
+  background: rgba(0, 229, 255, 0.07);
+}
+
+.stat-tier strong {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--accent2);
+  font-size: 0.9rem;
+}
+
+.stat-tier p {
+  min-height: 0;
+  font-size: 0.85rem;
+}
+
+.stat-value {
+  min-width: 56px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--field-bg);
+  text-align: center;
+  font-size: 1.15rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.stat-limit {
+  display: block;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.stat-rule {
+  padding: 12px 14px;
+  margin: 12px 0;
+  border-left: 3px solid var(--accent2);
+  border-radius: 0 10px 10px 0;
+  background: rgba(0, 229, 255, 0.07);
+}
+
+.stat-allocation-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 16px;
+  margin: 14px 0;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.stat-allocation-bar strong {
+  color: var(--good);
+}
+
+.stat-allocation-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.stat-point-amount {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.stat-point-amount input {
+  width: 84px;
+  font-variant-numeric: tabular-nums;
+}
+
+#buy-stat-point:disabled,
+#sell-stat-point:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: var(--shadow-sm);
+}
+
+.stat-number-control {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.stat-allocation-control {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+}
+
+.stat-allocation-input {
+  width: 100%;
+  max-width: 140px;
+  color: var(--text);
+  font-size: 1.1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Appearance Builder */
+.appearance-builder {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 2px dashed var(--line);
+}
+
+.appearance-maxing {
+  margin: 20px 0;
+}
+
+.appearance-maxing-toggle {
+  background: linear-gradient(115deg, var(--panel2), var(--panel));
+  border-color: var(--accent);
+}
+
+.appearance-maxing-toggle .section-toggle-title {
+  font-size: 1.35rem;
+}
+
+.appearance-maxing-content {
+  padding: 12px 4px 8px;
+}
+
+.appearance-ethnicity {
+  margin-bottom: 18px;
+}
+
+.appearance-ethnicity label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 800;
+}
+
+.appearance-ethnicity .desc {
+  margin: 0 0 8px;
+}
+
+.appearance-accordion {
+  margin: 14px 0;
+  padding: 0;
+  background: transparent;
+}
+
+.appearance-accordion-content {
+  padding: 8px 2px 0;
+}
+
+.appearance-accordion-content .appearance-subtitle {
+  margin: 16px 0 8px;
+  color: var(--accent2);
+}
+
+/* Mobile Adjustments */
+@media (max-width: 650px) {
+  .stat-grid {
+    gap: 12px;
+  }
+
+  .stat-box {
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  .stat-box p {
+    min-height: 0;
+  }
+
+  .stat-allocation-bar {
+    padding: 12px 14px;
+  }
+
+  .stat-allocation-actions {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .stat-point-amount {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .stat-point-amount input {
+    width: 110px;
+  }
+
+  .stat-allocation-actions > button {
+    flex: 1 1 130px;
+  }
+
+  .stat-allocation-input {
+    max-width: 100%;
+    font-size: 16px;
+  }
+
+  .appearance-builder {
+    margin-top: 22px;
+    padding-top: 18px;
+  }
+
+  .appearance-maxing-toggle .section-toggle-title {
+    font-size: 1.15rem;
+  }
+
+  .appearance-maxing-content {
+    padding: 10px 2px 6px;
+  }
+}
+

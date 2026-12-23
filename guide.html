@@ -4,8 +4,14 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Rules & Guide — Reincarnation Through Karma</title>
-    <link rel="stylesheet" href="styles.css">
+    <title>Rules & Guide — Karma Reincarnation</title>
+    <link rel="stylesheet" href="css/basestyles.css">
+    <link rel="stylesheet" href="css/layoutstyles.css">
+    <link rel="stylesheet" href="css/appstyles.css">
+    <link rel="stylesheet" href="css/cardstyles.css">
+    <link rel="stylesheet" href="css/statstyles.css">
+    <link rel="stylesheet" href="css/modalstyles.css">
+    <link rel="stylesheet" href="css/introstyles.css">
 </head>
 
 <body>
@@ -16,7 +22,7 @@
     <main class="wrap">
         <header class="hero">
             <div class="eyebrow">Reference</div>
-            <h1>Reincarnation Through Karma</h1>
+            <h1>Karma Reincarnation</h1>
             <p class="muted">The cleaned-up rules and concepts from the supplied text file.</p>
         </header>
         <div class="panel">
@@ -29,7 +35,8 @@
                 remaining good karma becomes providence, or good luck.</p>
         </div>
         <details class="panel guide-comments">
-            <summary><span>Comments</span><span class="guide-comments-meta">About the ideas behind this CYOA</span></summary>
+            <summary><span>Comments</span><span class="guide-comments-meta">About the ideas behind this CYOA</span>
+            </summary>
             <div class="guide-comments-content">
                 <p>This CYOA was inspired by a xianxia story where the main character could reincarnate based on his
                     achievements. He could assign points to qualities such as Dao Heart, Comprehension, Talent, and
@@ -73,15 +80,28 @@
                 <li>You do not retain memories of previous lives unless you purchase a perk or physique that allows it.
                 </li>
                 <li>If you die as a baby, all spent points are returned and you can try again.</li>
+                <li>In World, choose <strong>See all worlds</strong> to browse or search known settings. Filter by
+                    world type; selecting a setting automatically chooses a compatible type, timeline, and danger
+                    level. A known setting can have multiple tags in each classification.</li>
+                <li>World Mix and Match grants 10 points per rank and allows one additional known world per rank. The
+                    first selected world remains the primary source for type, timeline, and danger classifications.</li>
+                <li>Someone not in the list is available in Companions for any world, including before choosing a
+                    known world. Set its karma cost to match the character.</li>
+                <li>Inherited Karma requires a selected known world and the Main Character drawback. It starts at 10
+                    points; world-type multipliers (2× for Magic, Wuxia, Game, Super, or Mythos; 3× for Xianxia) stack
+                    with danger multipliers (2× for Adventure, 3× for Dangerous, and 4× for Dystopian or Collapse).</li>
                 <li>Powers that do not fit a world's system acclimatize and become variants compatible with that world's
                     power system.</li>
+                <li>Elemental Affinity can be purchased separately for Fire, Water, Earth, and Air; each element is
+                    its own purchase and can be ranked up with the quantity controls.</li>
                 <li>When a World Type is selected, powers with an affinity for that world appear together in the
                     Local subsection under Powers. The discount is half the affinity percentage: 100% affinity gives
                     50% off, 75% gives 37.5% off, 50% gives 25% off, 25% gives 12.5% off, and 0% gives no discount.
                     Inside Local, Local Power Talent offers one world-specific aptitude tier: Minor (10), Moderate
                     (20), High (40), or Genius (80); it does not automatically grant a power.</li>
-                <li>Special-body advantages, perks, and powers can be bought for one lifetime at half price or
-                    permanently at full price. Permanent advantages, perks, and powers carry forward and are free in
+                <li>Special-body advantages, perks, powers, and world-specific companions can be bought for one
+                    lifetime at half price or permanently at full price. Permanent advantages, perks, powers, and
+                    companions carry forward and are free in
                     later lives. Drawbacks, including special-body disadvantages, give their normal karma reward for
                     one lifetime or three times that reward permanently; they are not carried
                     forward as selected choices. World and Background choices also offer Lifetime and Permanent
@@ -94,10 +114,13 @@
                     remove. Lifetime purchases are not carried forward as Owned. Both summary views accept pasted build
                     text; copied IDs include `attribute-points-bought=N` so bought attribute points can be restored.
                     Resetting or reloading clears selections, imported ownership, stats, appearance notes, and bought
-                    or sold attribute points; the karma balance is retained.</li>
+                    or sold attribute points; the karma balance is retained.
+                </li>
                 <li>Constitution is your body's limit and training ceiling. Normally it sets the hard allocation
                     limit for each other attribute at twice your modified Constitution; Broken Limits removes that
                     cap.</li>
+                <li>Use <strong>Points per transaction</strong> under Allocate Stats to buy or sell multiple attribute
+                    points at once.</li>
                 <li>Appearance Maxing is an accordion under Allocate Stats. Enter any real-world or fictional
                     ethnicity yourself, then choose features in their own accordions. Some facial and body-type
                     choices require allocated Constitution or Strength; randomizers are available for the body and
@@ -115,8 +138,29 @@
                 <li>Some choices may require other choices or be incompatible with them. Required choices must be
                     selected first. Incompatible choices cannot be selected together; unavailable choices remain
                     visible but are dimmed with an explanation.</li>
-                <li>The point costs for most backgrounds, physiques, perks, powers, and drawbacks were not specified in
-                    the supplied source. They are set to zero in the builder until you assign them.</li>
+
+                <li>You forget that the Void existed after reincarnation.</li>
+                <li>Reincarnating repeatedly can make you more aware of the Karmic System.
+                <li>Karma does not carry over between lives. Unspent positive karma supports your goals in the new life,
+                    while negative remaining karma becomes bad luck.</li>
+                <li>Your previous life is naturally obscured upon birth unless you reveal it or someone infers it
+                    through exceptional insight or access to past lives.</li>
+                <li>Mind control and brainwashing effects end at death, returning you to your natural state, though any
+                    permanent changes made to your sense of self may remain.</li>
+                <li>Physical muscle memory is erased upon reincarnation, requiring you to relearn physical skills.</li>
+                <li>A human brain has natural memory limits; without a suitable ability or disposition, you may forget
+                    details over time, though repeated reincarnation can reunite memories from past lives into one
+                    identity.</li>
+                <li>Companions may be souls who have fallen asleep with their past-life karma wiped clean, requiring you
+                    to rebuild your connection unless it is naturally part of your new life.</li>
+                <li>Permanent use of a positive-cost item lasts for three lives and rewards three times its karma cost.
+                </li>
+                <li>Your Past represents the undeniable judgment of your previous actions upon which your base karma
+                    points are calculated.</li>
+                <li>Background choices determine your family and socioeconomic situation, actively shaping the specific
+                    world line you reincarnate into.</li>
+                <li>Genetic Predisposition represents your biological potential within your chosen species, which still
+                    requires effort to unveil and can be wasted.</li>
             </ul>
         </div>
         <div class="panel">
@@ -139,9 +183,6 @@
                     separate definition.</li>
             </ul>
         </div>
-        <p class="muted small">Editorial note: spelling, grammar, punctuation, and consistency have been cleaned up
-            while retaining the source's concepts. Where the source was ambiguous or incomplete, this guide flags the
-            gap rather than inventing a rule.</p>
     </main>
 </body>
 

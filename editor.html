@@ -4,8 +4,14 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Content Editor — Reincarnation Through Karma</title>
-    <link rel="stylesheet" href="styles.css">
+    <title>Content Editor — Karma Reincarnation</title>
+    <link rel="stylesheet" href="css/basestyles.css">
+    <link rel="stylesheet" href="css/layoutstyles.css">
+    <link rel="stylesheet" href="css/appstyles.css">
+    <link rel="stylesheet" href="css/cardstyles.css">
+    <link rel="stylesheet" href="css/statstyles.css">
+    <link rel="stylesheet" href="css/modalstyles.css">
+    <link rel="stylesheet" href="css/introstyles.css">  
 </head>
 
 <body>
@@ -20,8 +26,8 @@
             <div class="eyebrow">Manage your CYOA</div>
             <h1>Edit the content.</h1>
             <p class="muted">Change titles, descriptions, costs, selection rules, and power world affinities; add or remove sections and
-                choices. Changes are stored in this browser. New content updates merge into your saved content while
-                keeping your edits and custom additions. Export a JSON backup to move edits to another device.</p>
+                choices. Only your edits are stored in this browser, then applied to the latest default content. Export
+                a JSON patch to move those edits to another device.</p>
         </header>
         <div class="toolbar"><input id="filter" placeholder="Filter sections and choices…"><button id="reset-content"
                 class="danger">Restore original content</button></div>
@@ -91,21 +97,11 @@
             content.sections.splice(pastIndex < 0 ? 0 : pastIndex + 1, 0, ...patronSections);
             return content;
         }
-        let data = (() => {
-            try {
-                const saved = localStorage.getItem("karma-data");
-                const base = localStorage.getItem("karma-data-base");
-                const content = saved
-                    ? window.KARMA_CONTENT_SYNC.merge(DEFAULT, migratePatronSections(JSON.parse(saved)), base ? JSON.parse(base) : null)
-                    : clone(DEFAULT);
-                const normalized = placePatronAfterPast(normalizeWorldAffinities(normalizeAppearance(content)));
-                localStorage.setItem("karma-data", JSON.stringify(normalized));
-                localStorage.setItem("karma-data-base", JSON.stringify(DEFAULT));
-                return normalized;
-            } catch { return clone(DEFAULT) }
-        })();
+        const normalizeContent = content =>
+            placePatronAfterPast(normalizeWorldAffinities(normalizeAppearance(content)));
+        let data = window.KARMA_CONTENT_SYNC.load(DEFAULT, normalizeContent, migratePatronSections);
         const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-        function save() { localStorage.setItem("karma-data", JSON.stringify(data)); }
+        function save() { window.KARMA_CONTENT_SYNC.save(DEFAULT, data); }
         const ids = value => Array.isArray(value) ? value.join(", ") : String(value || "");
         const worldCompatibilityFields = [
             { sectionId: "world-type", field: "worldTypeIds", legacyField: "worldTypeId", label: "Compatible world types" },
@@ -224,13 +220,14 @@
             }
             if (button.id === "reset-content" && confirm("Restore the original content? Your current edits will be lost.")) {
                 data = placePatronAfterPast(clone(DEFAULT));
-                localStorage.setItem("karma-data-base", JSON.stringify(DEFAULT));
                 save(); render();
             }
             if (button.id === "export") {
                 const anchor = document.createElement("a");
-                const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-                anchor.href = url; anchor.download = "karma-content.json"; anchor.click(); URL.revokeObjectURL(url);
+                const patch = window.KARMA_CONTENT_SYNC.createPatch(DEFAULT, data)
+                    || { type: "record", changes: {}, removed: [] };
+                const url = URL.createObjectURL(new Blob([JSON.stringify(patch, null, 2)], { type: "application/json" }));
+                anchor.href = url; anchor.download = "karma-content-edits.json"; anchor.click(); URL.revokeObjectURL(url);
             }
         });
         render();

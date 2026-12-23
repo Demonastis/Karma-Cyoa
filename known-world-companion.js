@@ -1,7 +1,7 @@
 const knownWorldCompanionSection = {
     "id": "world-companions",
     "title": "Companions: World Companion",
-    "description": "Spend Karma to form karmic ties with characters native to your chosen world.",
+    "description": "Choose a companion from any known world. Someone not in the list is available in every world and has an adjustable karma cost. Lifetime purchases bring companions to this life at half cost; permanent purchases carry them into future lives.",
     "mode": "multiple",
     "items": [
         {
@@ -9,7 +9,7 @@ const knownWorldCompanionSection = {
             "knownWorldId": "*",
             "name": "Someone not in the list",
             "cost": 5,
-            "description": "Some one not written on the list."
+            "description": "Some one not written on the list. if you want to add more and I'm sorta lazy to add a function that adds another card here endlessly. Just go to previous life companion and create a custom companion."
         },
         {
             "id": "comp-known-world-normal-prehistoric-slice-eep-crood",
@@ -6390,6 +6390,34 @@ const knownWorldCompanionSection = {
             "description": "A talented young warrior and mage whose journey carries him from a small clan to godlike power."
         },
         {
+            "id": "comp-xianxia-far-future-dangerous-matt-alexander",
+            "knownWorldId": "known-world-xianxia-far-future-dangerous",
+            "name": "Matt Alexander",
+            "cost": 15,
+            "description": "A resilient, level-headed Path of Ascension contender whose seemingly detrimental Tier 1 Talent grants exponential mana capacity and regeneration, giving him one of the highest scaling potentials in the multiverse."
+        },
+        {
+            "id": "comp-xianxia-far-future-dangerous-liz-moore",
+            "knownWorldId": "known-world-xianxia-far-future-dangerous",
+            "name": "Liz Moore",
+            "cost": 10,
+            "description": "A fierce blood-magic prodigy and daughter of two of the Empire's strongest figures, wielding a potent offensive Talent and top-tier combat instincts alongside deep political backing."
+        },
+        {
+            "id": "comp-xianxia-far-future-dangerous-aster-alexander",
+            "knownWorldId": "known-world-xianxia-far-future-dangerous",
+            "name": "Aster Alexander",
+            "cost": 10,
+            "description": "Matt's loyal, sassy snow-fox companion and adopted little sister who commands devastating ice magic and shares his explosive Path-climbing growth."
+        },
+        {
+            "id": "comp-xianxia-far-future-dangerous-melinda-combs",
+            "knownWorldId": "known-world-xianxia-far-future-dangerous",
+            "name": "Melinda Combs",
+            "cost": 7,
+            "description": "A sharp-minded prodigy who isn't an Ascender-track fighter, yet possesses an absurdly powerful, game-breaking Talent capable of warping utility and progression on a massive scale."
+        },
+        {
             "id": "comp-xianxia-far-future-dangerous-delia",
             "knownWorldId": "known-world-xianxia-far-future-dangerous",
             "name": "Delia",
@@ -10063,8 +10091,361 @@ const knownWorldCompanionSection = {
         { "id": "comp-maud-spellbody", "knownWorldId": "known-world-magic-modern-adventure-the-worst-witch", "name": "Maud Spellbody", "cost": 14, "description": "Mildred's loyal friend, practical and supportive through magical mishaps." },
         { "id": "comp-enid-nightshade", "knownWorldId": "known-world-magic-modern-adventure-the-worst-witch", "name": "Enid Nightshade", "cost": 14, "description": "A lively student whose friendship helps Mildred find her place at the academy." },
         { "id": "comp-miss-cackle", "knownWorldId": "known-world-magic-modern-adventure-the-worst-witch", "name": "Miss Cackle", "cost": 16, "description": "The kind headmistress of Cackle's Academy, guiding her students with patience." },
-        { "id": "comp-miss-hardbroom", "knownWorldId": "known-world-magic-modern-adventure-the-worst-witch", "name": "Miss Hardbroom", "cost": 15, "description": "A strict potions teacher whose high standards challenge the young witches." }
+        { "id": "comp-miss-hardbroom", "knownWorldId": "known-world-magic-modern-adventure-the-worst-witch", "name": "Miss Hardbroom", "cost": 15, "description": "A strict potions teacher whose high standards challenge the young witches." },
+                {
+            "id": "comp-known-world-mythos-medieval-adventure-fate-grand-order-mash-kyrielight",
+            "knownWorldId": "known-world-mythos-medieval-adventure-fate-grand-order",
+            "name": "Mash Kyrielight",
+            "cost": 16,
+            "description": "A devoted Demi-Servant fused with Sir Galahad, wielding a massive round-table shield capable of blocking world-ending Noble Phantasms."
+        },
+        {
+            "id": "comp-known-world-mythos-medieval-adventure-fate-grand-order-artoria-pendragon",
+            "knownWorldId": "known-world-mythos-medieval-adventure-fate-grand-order",
+            "name": "Artoria Pendragon",
+            "cost": 19,
+            "description": "The King of Knights summoned as a top-tier Saber Servant, wielding Excalibur and unmatched instincts in battle."
+        },
+        {
+            "id": "comp-known-world-mythos-medieval-adventure-fate-grand-order-gilgamesh",
+            "knownWorldId": "known-world-mythos-medieval-adventure-fate-grand-order",
+            "name": "Gilgamesh",
+            "cost": 20,
+            "description": "The ancient King of Heroes, commanding the Gate of Babylon's endless treasury of divine prototypes and overwhelming arrogance."
+        },
+        {
+            "id": "comp-known-world-mythos-medieval-adventure-fate-grand-order-scathach",
+            "knownWorldId": "known-world-mythos-medieval-adventure-fate-grand-order",
+            "name": "Scáthach",
+            "cost": 19,
+            "description": "The immortal Queen of the Land of Shadows, a peerless spear master and rune mage who trained heroes like Cú Chulainn."
+        },
+        {
+            "id": "comp-known-world-mythos-medieval-adventure-fate-grand-order-leonardo-da-vinci",
+            "knownWorldId": "known-world-mythos-medieval-adventure-fate-grand-order",
+            "name": "Leonardo da Vinci",
+            "cost": 15,
+            "description": "A universal genius Servant whose inventions, Spirit Origin engineering, and strategic support keep Chaldea's expeditions running."
+        },
 
+        {
+            "id": "comp-known-world-magic-modern-dangerous-fate-stay-night-shirou-emiya",
+            "knownWorldId": "known-world-magic-modern-dangerous-fate-stay-night",
+            "name": "Shirou Emiya",
+            "cost": 14,
+            "description": "A stubborn mage specializing in Tracing and Projection magic, capable of replicating legendary weapons and deploying Unlimited Blade Works."
+        },
+        {
+            "id": "comp-known-world-magic-modern-dangerous-fate-stay-night-rin-tohsaka",
+            "knownWorldId": "known-world-magic-modern-dangerous-fate-stay-night",
+            "name": "Rin Tohsaka",
+            "cost": 15,
+            "description": "An elite modern magus wielding jewel magecraft, sharp tactical judgment, and deep knowledge of Holy Grail War politics."
+        },
+        {
+            "id": "comp-known-world-magic-modern-dangerous-fate-stay-night-saber",
+            "knownWorldId": "known-world-magic-modern-dangerous-fate-stay-night",
+            "name": "Saber (Artoria Pendragon)",
+            "cost": 19,
+            "description": "An honorable Saber-class Servant possessing immense magic resistance, Invisible Air, and the holy sword Excalibur."
+        },
+        {
+            "id": "comp-known-world-magic-modern-dangerous-fate-stay-night-archer",
+            "knownWorldId": "known-world-magic-modern-dangerous-fate-stay-night",
+            "name": "Archer (EMIYA)",
+            "cost": 18,
+            "description": "A pragmatic Counter Guardian skilled in sniping, dual-blade close combat, and projecting countless Noble Phantasms."
+        },
+        {
+            "id": "comp-known-world-magic-modern-dangerous-fate-stay-night-illyasviel-von-einzbern",
+            "knownWorldId": "known-world-magic-modern-dangerous-fate-stay-night",
+            "name": "Illyasviel von Einzbern",
+            "cost": 17,
+            "description": "An Einzbern homunculus master with immense magical circuits, wire-bird familiars, and control over the berserk Hercules."
+        },
+
+        {
+            "id": "comp-known-world-normal-modern-slice-classroom-of-the-elite-kiyotaka-ayanokoji",
+            "knownWorldId": "known-world-normal-modern-slice-classroom-of-the-elite",
+            "name": "Kiyotaka Ayanokoji",
+            "cost": 17,
+            "description": "A White Room masterpiece concealing peak physical conditioning, ruthless psychological manipulation, and genius-level intellect behind a quiet demeanor."
+        },
+        {
+            "id": "comp-known-world-normal-modern-slice-classroom-of-the-elite-suzune-horikita",
+            "knownWorldId": "known-world-normal-modern-slice-classroom-of-the-elite",
+            "name": "Suzune Horikita",
+            "cost": 11,
+            "description": "A disciplined, academically top-tier student and martial artist who gradually grows into a capable class leader."
+        },
+        {
+            "id": "comp-known-world-normal-modern-slice-classroom-of-the-elite-kei-karuizawa",
+            "knownWorldId": "known-world-normal-modern-slice-classroom-of-the-elite",
+            "name": "Kei Karuizawa",
+            "cost": 9,
+            "description": "An observant social connector whose influence over class hierarchies and covert information-gathering make her a valuable ally."
+        },
+        {
+            "id": "comp-known-world-normal-modern-slice-classroom-of-the-elite-arisu-sakayanagi",
+            "knownWorldId": "known-world-normal-modern-slice-classroom-of-the-elite",
+            "name": "Arisu Sakayanagi",
+            "cost": 14,
+            "description": "The brilliant, calculating leader of Class A whose strategic foresight and political command rival Ayanokoji."
+        },
+        {
+            "id": "comp-known-world-normal-modern-slice-classroom-of-the-elite-honami-ichinose",
+            "knownWorldId": "known-world-normal-modern-slice-classroom-of-the-elite",
+            "name": "Honami Ichinose",
+            "cost": 10,
+            "description": "A charismatic, deeply trusted class leader skilled at diplomacy, resource pooling, and uniting large groups."
+        },
+
+        {
+            "id": "comp-known-world-normal-modern-slice-oregairu-hachiman-hikigaya",
+            "knownWorldId": "known-world-normal-modern-slice-oregairu",
+            "name": "Hachiman Hikigaya",
+            "cost": 9,
+            "description": "A cynical, hyper-observant loner whose sharp reading of social dynamics solves interpersonal problems—even at his own expense."
+        },
+        {
+            "id": "comp-known-world-normal-modern-slice-oregairu-yukino-yukinoshita",
+            "knownWorldId": "known-world-normal-modern-slice-oregairu",
+            "name": "Yukino Yukinoshita",
+            "cost": 10,
+            "description": "The sharp-tongued, multi-talented Service Club president whose intelligence, composure, and honesty anchor the group."
+        },
+        {
+            "id": "comp-known-world-normal-modern-slice-oregairu-yui-yuigahama",
+            "knownWorldId": "known-world-normal-modern-slice-oregairu",
+            "name": "Yui Yuigahama",
+            "cost": 7,
+            "description": "A warm, emotionally perceptive student whose social intuition helps bridge communication gaps."
+        },
+        {
+            "id": "comp-known-world-normal-modern-slice-oregairu-iroha-isshiki",
+            "knownWorldId": "known-world-normal-modern-slice-oregairu",
+            "name": "Iroha Isshiki",
+            "cost": 7,
+            "description": "A cunning student council president skilled at delegation, charm, and navigating school politics."
+        },
+        {
+            "id": "comp-known-world-normal-modern-slice-oregairu-shizuka-hiratsuka",
+            "knownWorldId": "known-world-normal-modern-slice-oregairu",
+            "name": "Shizuka Hiratsuka",
+            "cost": 10,
+            "description": "A perceptive teacher and martial artist whose mentorship and direct advice keep students on the right path."
+        },
+
+        {
+            "id": "comp-known-world-normal-modern-slice-hayate-the-combat-butler-hayate-ayasaki",
+            "knownWorldId": "known-world-normal-modern-slice-hayate-the-combat-butler",
+            "name": "Hayate Ayasaki",
+            "cost": 17,
+            "description": "An absurdly resilient combat butler capable of superhuman speed, domestic perfection, and cutting through massive threats despite endless misfortune."
+        },
+        {
+            "id": "comp-known-world-normal-modern-slice-hayate-the-combat-butler-nagi-sanzenin",
+            "knownWorldId": "known-world-normal-modern-slice-hayate-the-combat-butler",
+            "name": "Nagi Sanzenin",
+            "cost": 11,
+            "description": "A billionaire heiress whose vast financial resources, eccentric logic, and unexpected loyalty fund the household's adventures."
+        },
+        {
+            "id": "comp-known-world-normal-modern-slice-hayate-the-combat-butler-maria",
+            "knownWorldId": "known-world-normal-modern-slice-hayate-the-combat-butler",
+            "name": "Maria",
+            "cost": 14,
+            "description": "A poised, multi-talented maid whose calm authority, intellect, and hidden combat prowess keep the mansion running smoothly."
+        },
+        {
+            "id": "comp-known-world-normal-modern-slice-hayate-the-combat-butler-hinagiku-katsura",
+            "knownWorldId": "known-world-normal-modern-slice-hayate-the-combat-butler",
+            "name": "Hinagiku Katsura",
+            "cost": 15,
+            "description": "Hakuou Academy's disciplined student council president and wooden-sword prodigy with strong leadership and combat instincts."
+        },
+        {
+            "id": "comp-known-world-normal-modern-slice-hayate-the-combat-butler-athena-tennousu",
+            "knownWorldId": "known-world-normal-modern-slice-hayate-the-combat-butler",
+            "name": "Athena Tennousu",
+            "cost": 16,
+            "description": "Hayate's childhood mentor and an accomplished martial artist with deep ties to the Royal Garden's supernatural mysteries."
+        },
+        {
+            "id": "comp-known-world-game-medieval-adventure-minecraft-steve",
+            "knownWorldId": "known-world-game-medieval-adventure-minecraft",
+            "name": "Steve",
+            "cost": 16,
+            "description": "A tireless builder, miner, and warrior who can carry tons of blocks in his pockets, craft gear from scratch, and slay dragons."
+        },
+        {
+            "id": "comp-known-world-game-medieval-adventure-minecraft-alex",
+            "knownWorldId": "known-world-game-medieval-adventure-minecraft",
+            "name": "Alex",
+            "cost": 16,
+            "description": "An agile survivalist, redstone tinkerer, and explorer skilled with bows, elytra flight, and resource gathering."
+        },
+        {
+            "id": "comp-known-world-game-medieval-adventure-minecraft-iron-golem",
+            "knownWorldId": "known-world-game-medieval-adventure-minecraft",
+            "name": "Iron Golem",
+            "cost": 13,
+            "description": "A towering, tireless construct whose immense durability and knockback strikes protect settlements from hostile mobs."
+        },
+        {
+            "id": "comp-known-world-game-medieval-adventure-minecraft-master-villager",
+            "knownWorldId": "known-world-game-medieval-adventure-minecraft",
+            "name": "Master Librarian Villager",
+            "cost": 8,
+            "description": "A resourceful trader who supplies enchanted books, emeralds, and reliable village infrastructure."
+        },
+        {
+            "id": "comp-known-world-game-medieval-adventure-minecraft-tamed-wolf",
+            "knownWorldId": "known-world-game-medieval-adventure-minecraft",
+            "name": "Armored Wolf",
+            "cost": 7,
+            "description": "A fiercely loyal canine companion outfitted in wolf armor that relentlessly attacks anything threatening its owner."
+        },
+        {
+            "id": "comp-known-world-super-near-future-dangerous-zenless-zone-zero-belle",
+            "knownWorldId": "known-world-super-near-future-dangerous-zenless-zone-zero",
+            "name": "Belle (Phaethon)",
+            "cost": 12,
+            "description": "Half of the legendary Proxy duo Phaethon, able to remotely pilot Eous inside Hollows for real-time navigation and tactical support."
+        },
+        {
+            "id": "comp-known-world-super-near-future-dangerous-zenless-zone-zero-wise",
+            "knownWorldId": "known-world-super-near-future-dangerous-zenless-zone-zero",
+            "name": "Wise (Phaethon)",
+            "cost": 12,
+            "description": "A calm, analytical Proxy and video-store manager whose Hollow Carrot calculations and network connections keep Raiders alive."
+        },
+        {
+            "id": "comp-known-world-super-near-future-dangerous-zenless-zone-zero-anby-demara",
+            "knownWorldId": "known-world-super-near-future-dangerous-zenless-zone-zero",
+            "name": "Anby Demara",
+            "cost": 15,
+            "description": "A composed Cunning Hares operative with mysterious military training and lightning-fast electric swordplay."
+        },
+        {
+            "id": "comp-known-world-super-near-future-dangerous-zenless-zone-zero-billy-kid",
+            "knownWorldId": "known-world-super-near-future-dangerous-zenless-zone-zero",
+            "name": "Billy Kid",
+            "cost": 14,
+            "description": "An energetic cyborg gunslinger whose flashy Starlight Knight antics conceal lethal dual-revolver marksmanship."
+        },
+        {
+            "id": "comp-known-world-super-near-future-dangerous-zenless-zone-zero-hoshimi-miyabi",
+            "knownWorldId": "known-world-super-near-future-dangerous-zenless-zone-zero",
+            "name": "Hoshimi Miyabi",
+            "cost": 19,
+            "description": "The youngest Void Hunter and chief of Section 6, wielding frost-flame swordsmanship capable of cleaving through massive Ethereals."
+        },
+        {
+            "id": "comp-known-world-super-near-future-collapse-honkai-impact-3rd-kiana-kaslana",
+            "knownWorldId": "known-world-super-near-future-collapse-honkai-impact-3rd",
+            "name": "Kiana Kaslana",
+            "cost": 20,
+            "description": "The Herrscher of Finality and courageous Valkyrie who commands void, flame, and origin powers to protect humanity."
+        },
+        {
+            "id": "comp-known-world-super-near-future-collapse-honkai-impact-3rd-raiden-mei",
+            "knownWorldId": "known-world-super-near-future-collapse-honkai-impact-3rd",
+            "name": "Raiden Mei",
+            "cost": 19,
+            "description": "The Herrscher of Origin and Thunder, combining master katana technique with devastating electromagnetic power."
+        },
+        {
+            "id": "comp-known-world-super-near-future-collapse-honkai-impact-3rd-bronya-zaychik",
+            "knownWorldId": "known-world-super-near-future-collapse-honkai-impact-3rd",
+            "name": "Bronya Zaychik",
+            "cost": 19,
+            "description": "The Herrscher of Truth and master strategist capable of reconstructing any weapon or technology humanity can comprehend."
+        },
+        {
+            "id": "comp-known-world-super-near-future-collapse-honkai-impact-3rd-fu-hua",
+            "knownWorldId": "known-world-super-near-future-collapse-honkai-impact-3rd",
+            "name": "Fu Hua",
+            "cost": 19,
+            "description": "An immortal Previous Era warrior and martial master of Mount Taixuan who guards Shenzhou across millennia."
+        },
+        {
+            "id": "comp-known-world-super-near-future-collapse-honkai-impact-3rd-theresa-apocalypse",
+            "knownWorldId": "known-world-super-near-future-collapse-honkai-impact-3rd",
+            "name": "Theresa Apocalypse",
+            "cost": 17,
+            "description": "Principal of St. Freya and wielder of the Divine Key Oath of Judah, combining fierce loyalty with formidable Honkai-sealing chains."
+        },
+        {
+            "id": "comp-known-world-magic-medieval-adventure-genshin-impact-aether-lumine",
+            "knownWorldId": "known-world-magic-medieval-adventure-genshin-impact",
+            "name": "The Traveler (Aether / Lumine)",
+            "cost": 18,
+            "description": "A world-hopping Outlander capable of resonating with all seven elements without a Vision and purifying abyssal corruption."
+        },
+        {
+            "id": "comp-known-world-magic-medieval-adventure-genshin-impact-paimon",
+            "knownWorldId": "known-world-magic-medieval-adventure-genshin-impact",
+            "name": "Paimon",
+            "cost": 7,
+            "description": "A floating, energetic travel guide with local knowledge of Teyvat's customs, food, and adventurers' guilds."
+        },
+        {
+            "id": "comp-known-world-magic-medieval-adventure-genshin-impact-zhongli",
+            "knownWorldId": "known-world-magic-medieval-adventure-genshin-impact",
+            "name": "Zhongli",
+            "cost": 20,
+            "description": "A composed Liyue consultant and the retired Geo Archon Rex Lapis, wielding unbreakable shields, meteor strikes, and millennia of wisdom."
+        },
+        {
+            "id": "comp-known-world-magic-medieval-adventure-genshin-impact-raiden-shogun",
+            "knownWorldId": "known-world-magic-medieval-adventure-genshin-impact",
+            "name": "Raiden Shogun (Ei)",
+            "cost": 20,
+            "description": "The Electro Archon of Inazuma, a peerless martial artist whose Musou no Hitotachi blade can cleave islands in two."
+        },
+        {
+            "id": "comp-known-world-magic-medieval-adventure-genshin-impact-furina",
+            "knownWorldId": "known-world-magic-medieval-adventure-genshin-impact",
+            "name": "Furina",
+            "cost": 14,
+            "description": "Fontaine's theatrical superstar and former Hydro Archon figurehead, supported by her Salon Solitaire water summons and keen dramatic intuition."
+        },
+        {
+            "id": "comp-known-world-super-far-future-adventure-honkai-star-rail-trailblazer",
+            "knownWorldId": "known-world-super-far-future-adventure-honkai-star-rail",
+            "name": "The Trailblazer (Caelus / Stelle)",
+            "cost": 18,
+            "description": "An Astral Express Nameless housing a Stellaron within their body, able to walk multiple Aeon Paths in battle."
+        },
+        {
+            "id": "comp-known-world-super-far-future-adventure-honkai-star-rail-march-7th",
+            "knownWorldId": "known-world-super-far-future-adventure-honkai-star-rail",
+            "name": "March 7th",
+            "cost": 14,
+            "description": "An enthusiastic Astral Express companion skilled with Six-Phased Ice archery and Xianzhou swordplay."
+        },
+        {
+            "id": "comp-known-world-super-far-future-adventure-honkai-star-rail-dan-heng",
+            "knownWorldId": "known-world-super-far-future-adventure-honkai-star-rail",
+            "name": "Dan Heng",
+            "cost": 18,
+            "description": "The Astral Express's calm archivist and spearman, hiding the Vidyadhara High Elder power of Imbibitor Lunae."
+        },
+        {
+            "id": "comp-known-world-super-far-future-adventure-honkai-star-rail-himeko",
+            "knownWorldId": "known-world-super-far-future-adventure-honkai-star-rail",
+            "name": "Himeko",
+            "cost": 16,
+            "description": "The resourceful navigator who repaired the Astral Express, commanding orbital laser drones and steady leadership."
+        },
+        {
+            "id": "comp-known-world-super-far-future-adventure-honkai-star-rail-welt-yang",
+            "knownWorldId": "known-world-super-far-future-adventure-honkai-star-rail",
+            "name": "Welt Yang",
+            "cost": 19,
+            "description": "A seasoned world-traveler and former Herrscher of Reason wielding the Star of Eden to manipulate gravity and black holes."
+        }
 
     ]
 }

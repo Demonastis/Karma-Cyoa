@@ -9,6 +9,16 @@ const knownWorldItems = [
     "timelineId": "prehistoric",
     "genreId": "slice"
   },
+    {
+    "id": "known-world-normal-modern-slice-your-world",
+    "name": "Your World",
+    "cost": 0,
+    "description": "This is your world—or maybe a version of your world. You were born here. You can reincarnate as your past self, though keep in mind that some worlds like yours are known as Absolute Normalcy worlds: planes that run strictly on hard science and physics. Which is to say, Old Soul might not trigger your whole life, and some powers might not even work. That said, if this is an Absolute Normalcy world and anyone tries to follow you into it, the world will correct them—whether by forcing them to reincarnate as a baby upon arrival, stripping all their powers so they become a normal human, or deleting them altogether as though they were thin air. [⚠️danger level affects how strong or active a threat is⚠️ in this case. it's how close the world is to ending.]",
+    "worldTypeIds": ["normal"],
+    "timelineIds": ["modern"],
+    "genreIds": ["slice", "adventure", "dangerous", "dystopian", "collapse"]
+  },
+
   {
     "id": "known-world-normal-prehistoric-adventure",
     "name": "10,000 BC",
@@ -45,7 +55,7 @@ const knownWorldItems = [
     "timelineId": "prehistoric",
     "genreId": "collapse"
   },
-  
+
   {
     "id": "Ice-Age",
     "name": "Ice Age",
@@ -73,7 +83,7 @@ const knownWorldItems = [
     "timelineId": "medieval",
     "genreId": "adventure"
   },
-    {
+  {
     "id": "King-Arthur",
     "name": "King Arthur",
     "cost": 0,
@@ -172,7 +182,7 @@ const knownWorldItems = [
     "timelineId": "modern",
     "genreId": "adventure"
   },
-    {
+  {
     "id": "Jumanji",
     "name": "Jumanji",
     "cost": 0,
@@ -208,7 +218,7 @@ const knownWorldItems = [
     "timelineId": "modern",
     "genreId": "collapse"
   },
-    {
+  {
     "id": "left4dead",
     "name": "Left 4 Dead",
     "cost": -20,
@@ -757,7 +767,7 @@ const knownWorldItems = [
     "timelineId": "modern",
     "genreId": "collapse"
   },
-   {
+  {
     "id": "worm",
     "name": "Worm",
     "cost": 0,
@@ -895,7 +905,7 @@ const knownWorldItems = [
   {
     "id": "known-world-game-prehistoric-collapse",
     "name": "Horizon Zero Dawn",
-    "cost": 0,
+    "cost": 10,
     "description": "A post-apocalyptic world where humanity reverted to tribal societies amidst lethal machine-beast ecosystems navigated via focus-scanning and part-harvesting.",
     "worldTypeId": "game",
     "timelineId": "prehistoric",
@@ -919,6 +929,16 @@ const knownWorldItems = [
     "timelineId": "medieval",
     "genreId": "adventure"
   },
+    {
+    "id": "known-world-game-medieval-adventure-minecraft",
+    "name": "Minecraft",
+    "cost": 0,
+    "description": "Welcome to the world of Minecraft, where the world run's on Minecraft Logic. you already know it. [⚠️danger level affects how strong or active a threat is⚠️ dangerous just means the world run's on real logic. you don't regenerate, you don't respawn and over all everything is like in the minecraft story.]",
+    "worldTypeIds": ["game"],
+    "timelineIds": ["medieval"],
+    "genreIds": ["adventure", "dangerous"]
+  },
+
   {
     "id": "known-world-game-medieval-dangerous",
     "name": "Overlord",
@@ -940,7 +960,7 @@ const knownWorldItems = [
   {
     "id": "known-world-game-medieval-collapse",
     "name": "Log Horizon",
-    "cost": 0,
+    "cost": 10,
     "description": "Thousands of players trapped in a medieval MMORPG world facing the looming threat of collapsing cities, NPC politics, and raiding catastrophes.",
     "worldTypeId": "game",
     "timelineId": "medieval",
@@ -1649,6 +1669,16 @@ const knownWorldItems = [
     "genreId": "dangerous"
   },
   {
+    "id": "known-world-xianxia-far-future-dangerous",
+    "name": "The Path of Ascension",
+    "cost": 0,
+    "description": "A sprawling, far-future magitech xianxia multiverse where interstellar civilizations orbit tiered planets plagued by Rifts—dimensional dungeons that flood worlds with monsters if not regularly cleared. Everyone shares the same universal cultivation system spanning Tiers 1 to 50, differentiated by an innate soul-bound Talent that alters how skills, mana, or cultivation behave, alongside classic Dao progression through Concepts at Tier 4 and Domains at higher stages. Reaching Tier 15 grants ageless immortality, a milestone that takes most cultivators centuries, while the fewer than ten Tier 50 beings in existence wield universal-scale power.\n\nWhile the primary Empire is relatively orderly—ruled by a principled Tier 50 monarch who enforces strict laws against high tiers punching down on lower tiers—the universe remains deeply dangerous because these rules rely on legal deterrence rather than magical compulsion. Power gaps widen exponentially at the top, making a single Tier difference nearly insurmountable by Tier 48. Recognizing that certain individuals possess an almost tangible, fate-like 'protagonist luck,' every Great Power runs its own crucible to discover and forge them; the Empire's legendary Path of Ascension demands reaching Tier 25 before age 200 with zero outside aid—an absurd feat achieved only once every few thousand years.",
+    "worldTypeId": "xianxia",
+    "timelineId": "far-future",
+    "genreId": "dangerous"
+  }
+  ,
+  {
     "id": "known-world-xianxia-far-future-dystopian",
     "name": "Forty Millenniums of Cultivation",
     "cost": 0,
@@ -2242,6 +2272,47 @@ const knownWorldItems = [
     "timelineId": "modern",
     "genreId": "slice"
   },
+
+    {
+    "id": "known-world-normal-modern-slice-classroom-of-the-elite",
+    "name": "Classroom of the Elite (Cote)",
+    "cost": 0,
+    "description": "A cutthroat, government-funded elite boarding school where students wage psychological warfare, manipulate point systems, and compete in high-stakes special exams to reach Class A.",
+    "worldTypeIds": ["normal"],
+    "timelineIds": ["modern"],
+    "genreIds": ["slice", "dystopian"]
+  },
+  {
+    "id": "known-world-normal-modern-slice-oregairu",
+    "name": "My Teen Romantic Comedy SNAFU (Oregairu)",
+    "cost": 0,
+    "description": "A high school life in Chiba centered on the Service Club, a world where there's some form of social drama and people are just supernaturally more aware of other people. maybe you can find a Genuine Emotion here.",
+    "worldTypeIds": ["normal"],
+    "timelineIds": ["modern"],
+    "genreIds": ["slice"]
+  },
+    {
+    "id": "known-world-normal-modern-slice-hayate-the-combat-butler",
+    "name": "Hayate the Combat Butler",
+    "cost": 0,
+    "description": "this world runs on gags, and while the majority of the time the world can be Normal, some items, event show that this world could be more dangerous. I'm fairly sure Hayate got cursed by a bad luck god... my man really deserves a better life.",
+    "worldTypeIds": ["normal", "super", "magic", "mythos"],
+    "timelineIds": ["modern"],
+    "genreIds": ["slice", "adventure"]
+  },
+
+    {
+    "id": "known-world-normal-modern-slice-mix-anime",
+    "name": "Mix Slice of Life Anime",
+    "cost": 0,
+    "description": "A shared Slice of life setting blending multiple anime—ranging from ordinary school and workplace routines to quiet encounters with ghosts, yōkai, espers, and hidden supernatural beings. [⚠️Danger level affects how strong or active these threats are.⚠️]",
+    "worldTypeIds": ["normal", "magic", "super", "mythos"],
+    "timelineIds": ["modern"],
+    "genreIds": ["slice", "adventure", "dangerous"]
+  },
+
+
+
   {
     "id": "known-world-normal-modern-adventure-the-secret-life-of-walter-mitty",
     "name": "The Secret Life of Walter Mitty",
@@ -4024,15 +4095,16 @@ const knownWorldItems = [
     "timelineId": "far-future",
     "genreId": "adventure"
   },
-  {
+   {
     "id": "known-world-super-far-future-dangerous-dragon-ball-a-cosmic",
-    "name": "Dragon Ball A cosmic",
-    "cost": 0,
-    "description": "martial-arts universe where superhuman fighters and alien powers threaten worlds.",
-    "worldTypeId": "super",
-    "timelineId": "far-future",
-    "genreId": "dangerous"
+    "name": "Dragon Ball",
+    "cost": 50,
+    "description": "can you beat goku? if not then best not choose the dangerous version of this world because Xenoverse is cannon there.",
+    "worldTypeIds": ["super", "wuxia", "mythos"],
+    "timelineIds": ["far-future", "near-future", "modern"],
+    "genreIds": ["dangerous", "adventure"]
   },
+
   {
     "id": "known-world-super-far-future-dangerous-gurren-lagann",
     "name": "Gurren Lagann",
@@ -4258,15 +4330,25 @@ const knownWorldItems = [
     "timelineId": "medieval",
     "genreId": "adventure"
   },
-  {
+   {
     "id": "known-world-mythos-medieval-adventure-fate-grand-order",
     "name": "Fate/Grand Order",
-    "cost": 0,
-    "description": "A modern franchise drawing on historical and mythic heroes across eras; use only the mythic-cosmology interpretation.",
-    "worldTypeId": "mythos",
-    "timelineId": "medieval",
-    "genreId": "adventure"
+    "cost": 50,
+    "description": "A World where Heroes can be summoned as Servants, the highest class of familiar. that said they have distinct personalities and abilities. you're going to need their help if you're going to survive multiple world ending scenarios. that or just lie flat an hope your not a world that'll get culled by the next big bad. [⚠️danger level affects how strong or active a threat is⚠️ slice of life is just ]",
+    "worldTypeIds": ["mythos", "magic"],
+    "timelineIds": ["modern", "prehistoric", "medieval", "industrial", "near-future"],
+    "genreIds": ["slice","adventure", "dangerous", "collapse"]
   },
+    {
+    "id": "known-world-magic-modern-dangerous-fate-stay-night",
+    "name": "Fate/stay night",
+    "cost": 20,
+    "description": "Modern-day Fuyuki City, where seven mages summon mythological Heroic Spirits as Servants to fight a secret, lethal battle royale for the omnipotent Holy Grail. [⚠️danger level affects how strong or active a threat is⚠️ slice is just  Carnival Phantasm where everyone's fairly chill. that said the world works on the funny so... do watch out for that. also don't worry about the end of the world. dangerous on the other hand makes the world more complete.]",
+    "worldTypeIds": ["magic", "mythos"],
+    "timelineIds": ["modern"],
+    "genreIds": ["dangerous", "adventure", "slice"]
+  },
+
   {
     "id": "known-world-mythos-medieval-dangerous-the-prose-edda-norse",
     "name": "The Prose Edda Norse",
@@ -4474,6 +4556,43 @@ const knownWorldItems = [
     "timelineId": "near-future",
     "genreId": "dystopian"
   },
+    {
+    "id": "known-world-super-near-future-dangerous-zenless-zone-zero",
+    "name": "Zenless Zone Zero",
+    "cost": 20,
+    "description": "Ever Stared at the end of the world in the face, well the world is ending one piece at a time due to hollows. while it might not look like it. this world can be really dark.",
+    "worldTypeIds": ["super", "magic"],
+    "timelineIds": ["near-future", "modern"],
+    "genreIds": ["collapse"]
+  },
+  {
+    "id": "known-world-super-near-future-collapse-honkai-impact-3rd",
+    "name": "Honkai Impact 3rd",
+    "cost": 30,
+    "description": "The World's genuinly bound for destruction. only by fighting for all that's good and beautiful in the world can there be hope.",
+    "worldTypeIds": ["super", "magic", "mythos"],
+    "timelineIds": ["near-future", "modern"],
+    "genreIds": ["collapse"]
+  },
+  {
+    "id": "known-world-magic-medieval-adventure-genshin-impact",
+    "name": "Genshin Impact",
+    "cost": 0,
+    "description": "Teyvat, is a surprisingly Dangerous Place. monsters everywhere, that said archons do manage the world so it isn't as hectic as it could potentially be.",
+    "worldTypeIds": ["magic", "mythos"],
+    "timelineIds": ["medieval", "industrial"],
+    "genreIds": ["adventure", "dangerous"]
+  },
+   {
+    "id": "known-world-super-far-future-adventure-honkai-star-rail",
+    "name": "Honkai: Star Rail",
+    "cost": 30,
+    "description": "Hop aboard the Astral Express and experience the galaxy's infinite wonders filled with adventure and thrills. Across boundless worlds connected by the Star Rail, Pathstriders tread the Paths of godlike Aeons to resolve crises caused by the Stellaron—may this journey lead us starward.",
+    "worldTypeIds": ["super", "xianxia", "mythos", "magic"],
+    "timelineIds": ["far-future"],
+    "genreIds": ["adventure", "dangerous"]
+  },
+
   {
     "id": "known-world-mythos-far-future-adventure-the-dark-tower-a",
     "name": "The Dark Tower A",
@@ -4523,11 +4642,11 @@ const knownWorldItems = [
 const worldGenreIndex = window.KARMA_DATA.sections.findIndex(section => section.id === "genre");
 if (worldGenreIndex < 0) throw new Error("World: Genre / Danger Level section is missing.");
 if (!window.KARMA_DATA.sections.some(section => section.id === "known-world")) {
-    window.KARMA_DATA.sections.splice(worldGenreIndex + 1, 0, {
-        id: "known-world",
-        title: "World: Known World",
-        description: "Choose a known setting that matches the selected world type, timeline, and genre.",
-        mode: "single",
-        items: knownWorldItems
-    });
+  window.KARMA_DATA.sections.splice(worldGenreIndex + 1, 0, {
+    id: "known-world",
+    title: "World: Known World",
+    description: "Choose a known setting that matches the selected world type, timeline, and genre.",
+    mode: "single",
+    items: knownWorldItems
+  });
 }
