@@ -1013,6 +1013,46 @@ window.KARMA_DATA = {
       "description": "Physical abilities and body-focused effects.",
       "mode": "multiple",
       "items": [
+                {
+          "id": "apex-evolution",
+          "name": "Apex of evolution",
+          "cost": 80,
+          "description": "Unlocks absolute biological perfection: your muscles, bones, and organs operate without fatigue, limiters, or decay, and adaptive regeneration where after your body heals. it gets better at fighting against it. you don't get super regeneration unfortunately (each physical attribute aids in how powerful this power is)",
+          "worldAffinities": {
+            "normal": 25,
+            "xianxia": 75,
+            "wuxia": 50,
+            "game": 50,
+            "super": 100,
+            "mythos": 75
+          }
+        },
+                {
+          "id": "iron-grip-balance",
+          "name": "Prehensile Equilibrium",
+          "cost": 15,
+          "description": "Grants unshakeable balance on any surface and unnatural grip strength, allowing you to scale sheer walls effortlessly.",
+          "worldAffinities": {
+            "normal": 100,
+            "wuxia": 75,
+            "game": 50,
+            "super": 75
+          }
+        },
+        {
+          "id": "overdrive-metabolism",
+          "name": "Hyper-Acceleration",
+          "cost": 40,
+          "description": "Accelerates your cellular speed tenfold for brief intervals, letting you move and perceive the world at hypersonic speeds.",
+          "worldAffinities": {
+            "normal": 25,
+            "wuxia": 50,
+            "game": 50,
+            "super": 100
+          }
+        },
+
+
         {
           "id": "kinetic-battery",
           "name": "Kinetic Battery",
@@ -1141,6 +1181,56 @@ window.KARMA_DATA = {
       "description": "Cognitive, emotional, and psychic abilities.",
       "mode": "multiple",
       "items": [
+                {
+          "id": "daemon-mind",
+          "name": "Daemon Mind",
+          "cost": 80,
+          "description": "Ascends your consciousness into a living hyper-dimensional supercomputer. Like an operating system running invisible background services, your mind can weave autonomous Daemon threads that tirelessly compute, monitor, and act on your behalf while your primary awareness remains completely unburdened.",
+          "worldAffinities": {
+            "normal": 50,
+            "magic": 75,
+            "xianxia": 100,
+            "game": 50,
+            "super": 100
+          }
+        },
+                {
+          "id": "telepathic-network",
+          "name": "Telepathic Link",
+          "cost": 40,
+          "description": "Establishes silent, instantaneous mental communication with allies and allows surface-level mind reading of unshielded targets.",
+          "worldAffinities": {
+            "magic": 75,
+            "xianxia": 75,
+            "super": 100
+          }
+        },
+        {
+          "id": "psychic-suggestion",
+          "name": "Mesmeric Suggestion",
+          "cost": 40,
+          "description": "Plants subtle hypnotic commands into weak-willed targets that they rationalize as their own ideas.",
+          "worldAffinities": {
+            "normal": 25,
+            "magic": 75,
+            "super": 100,
+            "mythos": 50
+          }
+        },
+        {
+          "id": "astral-projection",
+          "name": "Astral Projection",
+          "cost": 40,
+          "description": "Separates your consciousness from your physical body to scout invisibly through walls and across vast distances.",
+          "worldAffinities": {
+            "magic": 100,
+            "xianxia": 100,
+            "super": 75,
+            "mythos": 75
+          }
+        },
+
+
         {
           "id": "parallel-processing",
           "name": "Parallel Processing",
@@ -1240,6 +1330,21 @@ window.KARMA_DATA = {
       "description": "Learned expertise and information-processing abilities.",
       "mode": "multiple",
       "items": [
+                {
+          "id": "omniscience-engine",
+          "name": "Unified Blueprint",
+          "cost": 80,
+          "description": "if you get a hold of something, you get an understanding of how to make it and recreate it. the more of the science you understand the more you can innovate, create and finally you're no longer reverse engineering but creating your own inventions. stand on the shoulders of giants and realize you have become a giant carrying others.",
+          "worldAffinities": {
+            "normal": 100,
+            "magic": 75,
+            "xianxia": 50,
+            "game": 75,
+            "super": 100,
+            "mythos": 50
+          }
+        },
+
         {
           "id": "field-medicine",
           "name": "Field Medicine",
@@ -1253,6 +1358,30 @@ window.KARMA_DATA = {
             "super": 75
           }
         },
+                {
+          "id": "eidetic-cartography",
+          "name": "Living Atlas",
+          "cost": 10,
+          "description": "Never lose your sense of direction; automatically maps every corridor, cavern, and city street you traverse in 3D.",
+          "worldAffinities": {
+            "normal": 100,
+            "wuxia": 75,
+            "game": 100
+          }
+        },
+        {
+          "id": "master-artisan",
+          "name": "Master Artisan",
+          "cost": 15,
+          "description": "Hands-on mastery of blacksmithing, tailoring, carpentry, and fine crafting with mundane tools and materials.",
+          "worldAffinities": {
+            "normal": 100,
+            "magic": 50,
+            "wuxia": 75,
+            "game": 75
+          }
+        },
+
         {
           "id": "tactical-command",
           "name": "Tactical Command",
@@ -1540,6 +1669,32 @@ window.KARMA_DATA = {
       "description": "Internal energy cultivation, meridian manipulation, and transcendent martial arts.",
       "mode": "multiple",
       "items": [
+                {
+          "id": "idle-master",
+          "name": "Idle Master",
+          "cost": 20,
+          "description": "When completely motionless and doing nothing at all, you generate 3 seconds of pure lifespan for every 1 second spent idle (a net gain of 2 seconds per second), while subtly passively cultivating your body.",
+          "worldAffinities": {
+            "normal": 50,
+            "xianxia": 100,
+            "wuxia": 75,
+            "game": 100
+          }
+        },
+        {
+          "id": "life-burning-passion",
+          "name": "Life Burning Passion",
+          "cost": 40,
+          "description": "Converts your stored lifespan into explosive physical, mental, and energy amplification. Safely burns up to 1 year of lifespan at once for army-shattering power before triggering burnout; pushing past 1 year grants catastrophic strength at the risk of instant death.",
+          "worldAffinities": {
+            "normal": 50,
+            "xianxia": 100,
+            "wuxia": 100,
+            "super": 75,
+            "mythos": 75
+          }
+        },
+
         {
           "id": "acupoint-mastery",
           "name": "Acupoint Mastery",
@@ -1702,6 +1857,70 @@ window.KARMA_DATA = {
             "mythos": 100
           }
         },
+                {
+          "id": "sacred-sanctuary",
+          "name": "Hallowed Presence",
+          "cost": 10,
+          "description": "Exudes a subtle aura of sanctity that repels minor undead, dispels trivial curses, and keeps your clothing clean.",
+          "worldAffinities": {
+            "magic": 75,
+            "mythos": 100
+          }
+        },
+        {
+          "id": "oath-binder",
+          "name": "Oath-Binder",
+          "cost": 15,
+          "description": "Seals spoken promises with divine weight; breaking a sworn oath inflicts immediate karmic misfortune on the betrayer.",
+          "worldAffinities": {
+            "magic": 50,
+            "xianxia": 75,
+            "mythos": 100
+          }
+        },
+        {
+          "id": "divine-guise",
+          "name": "Mortal Glamour",
+          "cost": 15,
+          "description": "Cloaks your true aura and divine pressure, allowing you to walk among kings or beggars completely unnoticed.",
+          "worldAffinities": {
+            "magic": 50,
+            "xianxia": 50,
+            "mythos": 100
+          }
+        },
+        {
+          "id": "ambrosia-miracle",
+          "name": "Miracle of Sustenance",
+          "cost": 25,
+          "description": "Blesses ordinary food and water into divine ambrosia that cures exhaustion, purges minor afflictions, and feeds dozens from a single loaf.",
+          "worldAffinities": {
+            "magic": 50,
+            "mythos": 100
+          }
+        },
+        {
+          "id": "fate-weaver",
+          "name": "Red Thread of Fate",
+          "cost": 30,
+          "description": "Perceives the invisible bonds of destiny connecting people and subtly nudges coincidences to orchestrate fateful meetings.",
+          "worldAffinities": {
+            "xianxia": 75,
+            "mythos": 100
+          }
+        },
+        {
+          "id": "divine-smite",
+          "name": "Heavenly Judgment",
+          "cost": 40,
+          "description": "Calls down a pillar of purifying celestial fire that annihilates corruption, fiends, and defilers while leaving allies unharmed.",
+          "worldAffinities": {
+            "magic": 75,
+            "xianxia": 75,
+            "mythos": 100
+          }
+        },
+
         {
           "id": "relic-bearer",
           "name": "Relic Bearer",
@@ -1761,6 +1980,43 @@ window.KARMA_DATA = {
       "description": "System, meta, and utility abilities that do not fit the other categories.",
       "mode": "multiple",
       "items": [
+                {
+          "id": "divergent-destiny",
+          "name": "Divergent Destiny",
+          "cost": 30,
+          "description": "you Summon a you, or did she/he summon you. they are an inverted counterpart of yourself—opposite in sex, personality, and strengths, yet sharing your exact core ideals. you could say they are you and you are them but in different hardware. If you are shy and brawny, they are bold and brilliant; your weaknesses are their mastery, and their weaknesses are your mastery, supplementing each others flaws. Reality bends so others perceive you both as the exact same person even if you stand side-by-side. others only see you as 2 of the same people. treating you like you've always been like that.(build a character opposite in perspective of your own but with teh same goal. for example if you're going for a brilliant strategist, your counterpart will go for the perfect executor. they also must purchase this power.)",
+          "worldAffinities": {
+            "magic": 75,
+            "xianxia": 50,
+            "game": 100,
+            "super": 100,
+            "mythos": 75
+          }
+        },
+        {
+          "id": "other-life",
+          "name": "Other Life",
+          "cost": 40,
+          "description": "Every night while asleep, your consciousness hijacks the body of another person in a vivid dream-world with specific missions to complete. The longer you linger, the more the world actively turns hostile to kill you and force you awake; completing tasks before waking lets you bring back a skill, attribute boost, or trait.",
+          "worldAffinities": {
+            "magic": 75,
+            "xianxia": 75,
+            "game": 100,
+            "mythos": 75
+          }
+        },
+        {
+          "id": "daily-reincarnation",
+          "name": "Daily Reincarnation",
+          "cost": 80,
+          "description": "Once per day, you experience a text based simulation that plays out your entire future from the present moment until your death. Upon finishing the simulation, you can choose one to inherit a skill, an item, or trait your simulation developed.",
+          "worldAffinities": {
+            "xianxia": 100,
+            "game": 100,
+            "mythos": 75
+          }
+        },
+
         {
           "id": "item-appraisal",
           "name": "Inspect / Appraisal",
@@ -1809,7 +2065,7 @@ window.KARMA_DATA = {
           "id": "karma-ledger",
           "name": "Karma Ledger",
           "cost": 20,
-          "description": "Tracks moral alignment and hostile intent, showing a subtle aura around people who mean you harm.",
+          "description": "You can perceive what your actions do to others. specifically their thoughts about it. steal their bread, you might see if they didn't think fondly of it.",
           "worldAffinities": {
             "xianxia": 100,
             "game": 100,
@@ -1820,7 +2076,7 @@ window.KARMA_DATA = {
           "id": "loot-magnet",
           "name": "Loot Magnet",
           "cost": 20,
-          "description": "Dramatically increases drop rates for rare items, gold, and hidden quest triggers from dungeons and bosses.",
+          "description": "Dramatically increases drop rates for rare items, gold, and hidden quest triggers from random npcs, dungeons and bosses. what they drop is dependent on the world. in xianxia it might just mean the boss monster you killed was carrying all his family wealth, or your in a detective story and defeating the enemy gives clues.",
           "worldAffinities": {
             "game": 100,
             "super": 25
@@ -1830,7 +2086,7 @@ window.KARMA_DATA = {
           "id": "skill-synth",
           "name": "Skill Synth",
           "cost": 20,
-          "description": "Fuses two or more maxed-out active or passive skills together to create unique, higher-tier hybrid abilities.",
+          "description": "Fuses two or more maxed-out active or passive skills together to create unique, higher-tier hybrid abilities. as a side grade you have a skill panel to see your progress.",
           "worldAffinities": {
             "game": 100,
             "mythos": 25
@@ -1840,7 +2096,7 @@ window.KARMA_DATA = {
           "id": "skill-copy",
           "name": "Skill Copy",
           "cost": 25,
-          "description": "Learns the basics of a mundane skill or fighting style after watching someone perform it for a few minutes.",
+          "description": "Learns the basics of a mundane skill or fighting style after watching someone perform it for a few minutes. Mundane skill is the skill mundane to that specific world.",
           "worldAffinities": {
             "normal": 50,
             "wuxia": 100,
@@ -1880,6 +2136,27 @@ window.KARMA_DATA = {
             "mythos": 25
           }
         },
+                {
+          "id": "quest-compass",
+          "name": "Objective Wayfinder",
+          "cost": 10,
+          "description": "Manifests a subtle HUD marker pointing toward your current goal, lost items, or hidden entrances.",
+          "worldAffinities": {
+            "game": 100,
+            "super": 25
+          }
+        },
+        {
+          "id": "hud-minimap",
+          "name": "Tactical Minimap",
+          "cost": 15,
+          "description": "Projects a corner radar in your vision displaying nearby terrain, neutral NPCs, and hostiles within 50 meters.",
+          "worldAffinities": {
+            "game": 100,
+            "super": 50
+          }
+        },
+
         {
           "id": "admin-console",
           "name": "Admin Console",
@@ -2054,6 +2331,18 @@ window.KARMA_DATA = {
           "name": "Depressed",
           "cost": -20,
           "description": "You experience a persistent feeling of sadness."
+        },
+        {
+          "id": "yuri-power",
+          "name": "yuri power",
+          "cost": -10,
+          "description": "the world you enter has an absurd male to female ratio, remember that guy? well his a girl now. that said most girls are now lesbians. how about the next generation? uh don't ask me."
+        },
+        {
+          "id": "happy",
+          "name": "Happy",
+          "cost": -10,
+          "description": "in your eyes the world is sunshine and rainbows. see that gruesome scene. well actually that blood and guts are sugar and marshmalows. give it a try. it'll taste metalic but isn't that normal?."
         }
         ,
         {
@@ -2599,6 +2888,32 @@ window.KARMA_DATA = {
           "description": "Thick, curved lower canines that jut upward past the bottom lip."
         }
       ]
+    },
+    {
+      "id": "previous-life-companions",
+      "title": "Companions: Previous Life Companion",
+      "description": "Spend Karma to form karmic bonds that last more than 1 life. they can reincarnate as someone in the world with similar karma, or reincarnates as their own person.",
+      "mode": "multiple",
+      "items": [
+        {
+          "id": "tie-fated-family",
+          "name": "Fated Family",
+          "cost": 10,
+          "description": "Your previous family reincarnates alongside you, developing similarly and holding the exact same souls in your next life."
+        },
+        {
+          "id": "tie-soul-mate",
+          "name": "Soul Mate",
+          "cost": 15,
+          "description": "Your True Love('s) reincarnates with you. You might trigger their memory back with as simple as eye contact or as difficult as a kiss on the lips."
+        },
+        {
+          "id": "tie-comrades",
+          "name": "Comrades",
+          "cost": 10,
+          "description": "Your Close friends, allies, or sworn brothers-in-arms return in your next life."
+        }
+      ]
     }
   ],
   "stats": {
@@ -2636,6 +2951,5 @@ window.KARMA_DATA = {
         "description": "A stat referenced by the physique modifiers; no further definition is supplied in the source."
       }
     ],
-  
   }
 };

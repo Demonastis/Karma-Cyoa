@@ -30,6 +30,9 @@
         <datalist id="world-type-options"></datalist>
     </main>
     <script src="data.js"></script>
+    <script src="known-worlds.js"></script>
+    <script src="known-world-companion.js"></script>
+    <script src="known-world-companion-loader.js"></script>
     <script src="content-sync.js"></script>
     <script>
         const clone = o => JSON.parse(JSON.stringify(o)), DEFAULT = clone(window.KARMA_DATA);
@@ -104,6 +107,15 @@
         const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
         function save() { localStorage.setItem("karma-data", JSON.stringify(data)); }
         const ids = value => Array.isArray(value) ? value.join(", ") : String(value || "");
+        const worldCompatibilityFields = [
+            { sectionId: "world-type", field: "worldTypeIds", legacyField: "worldTypeId", label: "Compatible world types" },
+            { sectionId: "timeline", field: "timelineIds", legacyField: "timelineId", label: "Compatible timelines" },
+            { sectionId: "genre", field: "genreIds", legacyField: "genreId", label: "Compatible genres" }
+        ];
+        function worldCompatibilityValues(item, compatibility) {
+            if (Array.isArray(item[compatibility.field])) return item[compatibility.field];
+            return item[compatibility.legacyField] ? [item[compatibility.legacyField]] : [];
+        }
         function removeChoiceReferences(removedIds) {
             data.sections.forEach(section => section.items.forEach(item => {
                 ["requires", "incompatibleWith"].forEach(field => {
@@ -129,6 +141,11 @@
                         <div class="muted small">Choice ID: <code>${esc(item.id)}</code></div>
                         <div class="form-row"><label>Choice name<input data-item="${sectionIndex},${item._index}" data-field="name" value="${esc(item.name)}"></label><label>Cost / reward<input type="number" data-item="${sectionIndex},${item._index}" data-field="cost" value="${Number(item.cost) || 0}"></label></div>
                         <label>Description<textarea data-item="${sectionIndex},${item._index}" data-field="description">${esc(item.description)}</textarea></label>
+                        ${section.id === "known-world" ? `<fieldset><legend>Compatibility</legend><p class="muted small">Select one or more values in each list (hold Ctrl or Command to select multiple). Values within a list are alternatives; the world must match all three lists.</p>${worldCompatibilityFields.map(compatibility => {
+                            const options = data.sections.find(candidate => candidate.id === compatibility.sectionId)?.items || [];
+                            const selectedValues = new Set(worldCompatibilityValues(item, compatibility));
+                            return `<label>${compatibility.label}<select multiple size="${Math.min(options.length, 4)}" data-item="${sectionIndex},${item._index}" data-world-compatibility="${compatibility.field}">${options.map(option => `<option value="${esc(option.id)}" ${selectedValues.has(option.id) ? "selected" : ""}>${esc(option.name)}</option>`).join("")}</select></label>`;
+                        }).join("")}</fieldset>` : ""}
                         ${section.id.endsWith("-powers") ? `<fieldset><legend>World affinities</legend><p class="muted small">Affinity determines the power's discount in each world: 100% affinity gives 50% off, 75% gives 37.5% off, 50% gives 25% off, 25% gives 12.5% off, and 0% gives no discount.</p>${(data.sections.find(candidate => candidate.id === "world-type")?.items || []).map(world => `<label>${esc(world.name)}<select data-item="${sectionIndex},${item._index}" data-world-affinity="${esc(world.id)}">${[0, 25, 50, 75, 100].map(affinity => `<option value="${affinity}" ${Number(item.worldAffinities?.[world.id]) === affinity ? "selected" : ""}>${affinity}% affinity</option>`).join("")}</select></label>`).join("")}</fieldset>` : ""}
                         <label>Requires choice IDs<input data-item="${sectionIndex},${item._index}" data-rule-field="requires" list="choice-id-options" value="${esc(ids(item.requires))}" placeholder="choice-id, another-choice-id"><span class="muted small">All listed choices must be selected first. Separate IDs with commas.</span></label>
                         <label>Incompatible choice IDs<input data-item="${sectionIndex},${item._index}" data-rule-field="incompatibleWith" list="choice-id-options" value="${esc(ids(item.incompatibleWith))}" placeholder="choice-id, another-choice-id"><span class="muted small">The listed choices cannot be selected together. This rule works both ways.</span></label>
@@ -143,7 +160,7 @@
                 const section = data.sections[+e.target.dataset.section];
                 section[e.target.dataset.field] = e.target.value;
                 save();
-            } else if (e.target.dataset.item) {
+            } else if (e.target.dataset.item && !e.target.dataset.worldCompatibility) {
                 const [sectionIndex, itemIndex] = e.target.dataset.item.split(",").map(Number);
                 const item = data.sections[sectionIndex].items[itemIndex];
                 if (e.target.dataset.worldAffinity) {
@@ -164,7 +181,20 @@
                 save();
             } else if (e.target.id === "filter") render();
         });
-        document.addEventListener("change", e => { if (e.target.dataset.section !== undefined) { data.sections[+e.target.dataset.section][e.target.dataset.field] = e.target.value; save() } });
+        document.addEventListener("change", e => {
+            if (e.target.dataset.worldCompatibility) {
+                const [sectionIndex, itemIndex] = e.target.dataset.item.split(",").map(Number);
+                const item = data.sections[sectionIndex].items[itemIndex];
+                const compatibility = worldCompatibilityFields.find(field => field.field === e.target.dataset.worldCompatibility);
+                if (!compatibility) return;
+                item[compatibility.field] = [...e.target.selectedOptions].map(option => option.value);
+                delete item[compatibility.legacyField];
+                save();
+            } else if (e.target.dataset.section !== undefined) {
+                data.sections[+e.target.dataset.section][e.target.dataset.field] = e.target.value;
+                save();
+            }
+        });
         document.addEventListener("click", e => {
             const button = e.target.closest("button");
             if (!button) return;
