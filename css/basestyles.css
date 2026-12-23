@@ -1,0 +1,282 @@
+/* Design tokens, reset, typography, buttons, form controls. Load first. */
+
+:root {
+  color-scheme: dark;
+  --bg: #0f0b1e;
+  --bg-elevated: #17122e;
+  --panel: #1e183b;
+  --panel2: #28204e;
+  --panel-hover: #31275e;
+  --line: #43377d;
+  --line-bright: #5e4ea8;
+  --text: #f8f7ff;
+  --muted: #b5addc;
+  --accent: #ff57b9;
+  --accent-glow: rgba(255, 87, 185, 0.32);
+  --accent2: #00e5ff;
+  --accent2-glow: rgba(0, 229, 255, 0.25);
+  --good: #38f29d;
+  --bad: #ff6b6b;
+  --warn: #ffd166;
+  --shadow-color: #090612;
+  --field-bg: #100c20;
+  --shadow-sm: 0 3px 0 var(--shadow-color);
+  --shadow: 0 5px 0 var(--shadow-color), 0 10px 20px rgba(5, 3, 12, 0.45);
+  --inner-light: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent2);
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image: radial-gradient(
+      circle at 12% 10%,
+      rgba(76, 42, 168, 0.35) 0%,
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 88% 85%,
+      rgba(138, 35, 114, 0.25) 0%,
+      transparent 45%
+    );
+  background-attachment: fixed;
+  color: var(--text);
+  font:
+    15px/1.6 "Quicksand",
+    "Nunito",
+    "Segoe UI",
+    system-ui,
+    -apple-system,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+a {
+  color: var(--accent2);
+  font-weight: 700;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  touch-action: manipulation;
+  transition: color 0.15s ease;
+}
+
+@media (hover: hover) {
+  a:hover {
+    color: var(--accent);
+  }
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+/* Tactile Arcade Buttons */
+button {
+  cursor: pointer;
+  border: 2px solid var(--line);
+  background: var(--panel2);
+  color: var(--text);
+  border-radius: 14px;
+  padding: 9px 16px;
+  min-height: 40px;
+  font-weight: 700;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: var(--shadow-sm), var(--inner-light);
+  transition:
+    transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  button:hover:not(:disabled) {
+    border-color: var(--accent2);
+    background: var(--panel-hover);
+    transform: translateY(-2px);
+    box-shadow:
+      0 5px 0 var(--shadow-color),
+      0 6px 16px rgba(0, 229, 255, 0.15),
+      var(--inner-light);
+  }
+}
+
+button:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--shadow-color);
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent2);
+  outline-offset: 2px;
+}
+
+button.primary,
+.primary-button {
+  display: inline-block;
+  background: linear-gradient(135deg, #ff57b9 0%, #8a4fff 100%);
+  border-color: #ff99d6;
+  color: #fff;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  box-shadow:
+    var(--shadow-sm),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  button.primary:hover:not(:disabled),
+  .primary-button:hover {
+    border-color: #fff;
+    box-shadow:
+      0 5px 0 var(--shadow-color),
+      0 0 20px var(--accent-glow);
+  }
+}
+
+button.danger {
+  background: #3b1825;
+  border-color: var(--bad);
+  color: #ffc2c2;
+}
+
+@media (hover: hover) {
+  button.danger:hover:not(:disabled) {
+    background: #4f1f31;
+    border-color: #ff9999;
+    box-shadow:
+      0 5px 0 var(--shadow-color),
+      0 0 16px rgba(255, 107, 107, 0.25);
+  }
+}
+
+.field,
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  background: var(--field-bg);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  color: var(--text);
+  padding: 10px 14px;
+  width: 100%;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.field:focus,
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--accent2);
+  background: #140f29;
+  box-shadow: 0 0 0 3px var(--accent2-glow);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--accent);
+  width: 17px;
+  height: 17px;
+  cursor: pointer;
+  flex-shrink: 0;
+  touch-action: manipulation;
+}
+
+textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+details {
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin: 12px 0;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Mobile Adjustments */
+@media (max-width: 650px) {
+  body {
+    background-attachment: scroll;
+  }
+
+  button {
+    min-height: 44px;
+    padding: 10px 14px;
+  }
+
+  /* 16px prevents automatic viewport zoom on iOS Safari */
+  .field,
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select {
+    font-size: 16px;
+    min-height: 44px;
+    padding: 10px 12px;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: 20px;
+    height: 20px;
+  }
+
+  details {
+    padding: 12px 14px;
+    border-radius: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  a,
+  .field,
+  input,
+  textarea,
+  select {
+    transition: none;
+  }
+}

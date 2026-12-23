@@ -1,4 +1,4 @@
-
+localStorage.setItem("karma-points", "0");
 const $ = s => document.querySelector(s);
 const clone = o => JSON.parse(JSON.stringify(o));
 const DEFAULT = clone(window.KARMA_DATA);
@@ -7,6 +7,7 @@ let stats = loadStats(), attributePointsBought = Number(localStorage.getItem("ka
 let attributePointsSold = Number(localStorage.getItem("karma-attribute-points-sold") ?? 0);
 let appearanceEthnicity = localStorage.getItem("karma-appearance-ethnicity") || "";
 let customCompanions = JSON.parse(localStorage.getItem("karma-custom-companions") || "[]");
+let choiceQuantities = {};
 
 let purchaseModes = {};
 let permanentChoices = new Set();
@@ -21,21 +22,37 @@ let nextLifeSnapshot = null;
 let summaryView = "next-life";
 const openGroups = new Set(), openSections = new Set();
 let statsOpen = false;
+let knownWorldPickerOpen = false;
+let knownWorldSearch = "";
+let knownWorldTypeFilter = "";
 
 const DEFAULT_SETTINGS = {
     showPatrons: true,
-    statAllocationMode: "weighted", 
+    statAllocationMode: "weighted",
     allowNegativeKarma: false,
     autoExpandSections: false,
-    skipResetConfirm: false
+    skipResetConfirm: false,
+    skipIntro: false,
+    backgroundMusic: false
 };
 
 function loadSettings() {
     try {
-        return { ...DEFAULT_SETTINGS, ...(JSON.parse(localStorage.getItem("karma-settings")) || {}) };
+        const stored = JSON.parse(localStorage.getItem("karma-settings")) || {};
+        return {
+            ...DEFAULT_SETTINGS,
+            ...stored,
+            skipIntro: Boolean(stored.skipIntro || localStorage.getItem("karma-skip-intro") === "1")
+        };
     } catch {
-        return { ...DEFAULT_SETTINGS };
+        return {
+            ...DEFAULT_SETTINGS,
+            skipIntro: localStorage.getItem("karma-skip-intro") === "1"
+        };
     }
+    Object.keys(choiceQuantities).forEach(id => {
+        if (!selected.has(id) && !cursedChoices.has(id)) delete choiceQuantities[id];
+    });
 }
 
 let settings = loadSettings();
@@ -44,11 +61,94 @@ function saveSettings() {
     localStorage.setItem("karma-settings", JSON.stringify(settings));
 }
 
+const BACKGROUND_MUSIC = {
+    xianxia: [
+        "kaazoom-breezes-through-the-golden-bamboo-full-version-576160",
+        "prettysleepy-chinese-pipa-with-japanese-taiko-drums-354290",
+        "prettysleepy1-dancing-strings-upbeat-pipa-solo-358048",
+        "et11lx-chinese-ancient-style-music-love-et11lx-155926"
+    ],
+    wuxia: [
+        "kaazoom-breezes-through-the-golden-bamboo-full-version-576160",
+        "prettysleepy-chinese-pipa-with-japanese-taiko-drums-354290",
+        "prettysleepy1-dancing-strings-upbeat-pipa-solo-358048",
+        "et11lx-chinese-ancient-style-music-love-et11lx-155926"
+    ],
+    normal: ["bearstockmusic-harmony-life-594200"],
+    game: ["bearstockmusic-harmony-life-594200"],
+    magic: [
+        "deuslower-warmbright-fantasy-ambient-236244",
+        "maksymmalko-medieval-irish-celtic-ireland-music-311693"
+    ],
+    mythos: ["harumachimusic-the-hermit-nostalgic-ancient-harp-259286"],
+    super: ["45256894-super-news-393141"]
+};
+let backgroundAudio = null;
+let activeMusicType = "";
+let activeMusicTracks = [];
+let activeMusicTrackIndex = 0;
+
+function stopBackgroundMusic() {
+    if (backgroundAudio) {
+        backgroundAudio.pause();
+        backgroundAudio.removeAttribute("src");
+        backgroundAudio.load();
+    }
+    const status = $("#setting-music-status");
+    if (status) status.textContent = "";
+    activeMusicType = "";
+    activeMusicTracks = [];
+    activeMusicTrackIndex = 0;
+}
+
+function playBackgroundTrack() {
+    const track = activeMusicTracks[activeMusicTrackIndex];
+    if (!track || !backgroundAudio) return;
+    backgroundAudio.src = `res/music/${track}.mp3`;
+    backgroundAudio.load();
+    backgroundAudio.play().then(() => {
+        const status = $("#setting-music-status");
+        if (status) status.textContent = "";
+    }).catch(error => {
+        const status = $("#setting-music-status");
+        if (status) status.textContent = `Music could not play: ${error.message}`;
+    });
+}
+
+function syncBackgroundMusic() {
+    if (!settings.backgroundMusic) {
+        stopBackgroundMusic();
+        return;
+    }
+    const typeId = selectedSingleChoiceId("world-type");
+    const tracks = BACKGROUND_MUSIC[typeId];
+    if (!tracks || !tracks.length) {
+        stopBackgroundMusic();
+        return;
+    }
+    if (typeId === activeMusicType && backgroundAudio && !backgroundAudio.paused) return;
+
+    if (!backgroundAudio) {
+        backgroundAudio = new Audio();
+        backgroundAudio.preload = "none";
+        backgroundAudio.volume = 0.5;
+        backgroundAudio.addEventListener("ended", () => {
+            if (!settings.backgroundMusic || !activeMusicTracks.length) return;
+            activeMusicTrackIndex = (activeMusicTrackIndex + 1) % activeMusicTracks.length;
+            playBackgroundTrack();
+        });
+    }
+    activeMusicType = typeId;
+    activeMusicTracks = tracks;
+    activeMusicTrackIndex = tracks.length > 1 ? Math.floor(Math.random() * tracks.length) : 0;
+    playBackgroundTrack();
+}
+
 function injectSettingsUI() {
     if ($("#settings-modal")) return;
 
-    const resetBtn = $("#reset");
-    if (resetBtn && resetBtn.parentElement) {
+    const ledgerBtn = $("#summary");
+    if (ledgerBtn && ledgerBtn.parentElement) {
         const settingsBtn = document.createElement("button");
         settingsBtn.id = "open-settings";
         settingsBtn.type = "button";
@@ -58,12 +158,13 @@ function injectSettingsUI() {
         settingsBtn.setAttribute("aria-expanded", "false");
         settingsBtn.title = "Settings";
         settingsBtn.innerHTML = '<span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>';
-        resetBtn.parentElement.insertBefore(settingsBtn, resetBtn);
+        ledgerBtn.parentElement.insertBefore(settingsBtn, ledgerBtn.nextSibling);
+
     }
 
     const modal = document.createElement("div");
     modal.id = "settings-modal";
-    modal.className = "modal"; 
+    modal.className = "modal";
     modal.innerHTML = `
       <div class="modal-card settings-drawer-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
@@ -97,6 +198,14 @@ function injectSettingsUI() {
         <section class="summary-section" style="margin-bottom:1rem;">
           <h3>Quality of Life</h3>
           <label style="display:flex; align-items:flex-start; gap:0.5rem; margin-bottom:0.65rem; cursor:pointer;">
+            <input type="checkbox" id="setting-background-music" ${settings.backgroundMusic ? "checked" : ""}>
+            <span>
+              <strong>Background Music</strong><br>
+              <span class="muted">Play music matched to the selected world type. Music is off by default and loads only when enabled.</span>
+              <span class="muted small" id="setting-music-status" role="status"></span>
+            </span>
+          </label>
+          <label style="display:flex; align-items:flex-start; gap:0.5rem; margin-bottom:0.65rem; cursor:pointer;">
             <input type="checkbox" id="setting-negative-karma" ${settings.allowNegativeKarma ? "checked" : ""}>
             <span>
               <strong>Allow Negative Karma (Debt)</strong><br>
@@ -115,6 +224,13 @@ function injectSettingsUI() {
             <span>
               <strong>Skip Reset Confirmation</strong><br>
               <span class="muted">Immediately resets choices without asking for confirmation.</span>
+            </span>
+          </label>
+          <label style="display:flex; align-items:flex-start; gap:0.5rem; cursor:pointer;">
+            <input type="checkbox" id="setting-skip-intro" ${settings.skipIntro ? "checked" : ""}>
+            <span>
+              <strong>Skip Intro</strong><br>
+              <span class="muted">Start directly in the builder when the site opens.</span>
             </span>
           </label>
         </section>
@@ -151,11 +267,11 @@ function resetLifeState() {
     activeLife = "next";
     nextLifeSnapshot = null;
     summaryView = "next-life";
+    points = 0;
     clearTransientChoiceStorage();
     clearUnavailableSelections();
     customCompanions = [];
     localStorage.removeItem("karma-custom-companions");
-
 }
 
 function addDefaultChoiceMetadata(content) {
@@ -225,6 +341,7 @@ function captureCurrentLifeState() {
     return {
         data: clone(data),
         selected: [...selected],
+        choiceQuantities: { ...choiceQuantities },
         customCompanions: clone(customCompanions),
         points,
         stats: { ...stats },
@@ -243,6 +360,7 @@ function captureCurrentLifeState() {
 function restoreLifeState(snap) {
     if (snap.data?.sections) data = clone(snap.data);
     selected = new Set(snap.selected || []);
+    choiceQuantities = { ...(snap.choiceQuantities || {}) };
     customCompanions = Array.isArray(snap.customCompanions) ? clone(snap.customCompanions) : [];
     points = Number(snap.points) || 0;
     stats = { ...(snap.stats || {}) };
@@ -309,6 +427,7 @@ function beginNewLife() {
     previousLifeBuild = captureCurrentLifeState();
     nextLifeSnapshot = null;
     selected.clear();
+    choiceQuantities = {};
     customCompanions = [];
     purchaseModes = {};
     permanentChoices.clear();
@@ -318,6 +437,7 @@ function beginNewLife() {
     appearanceEthnicity = "";
     attributePointsBought = 0;
     attributePointsSold = 0;
+    choiceQuantities = {};
     stats = generateBirthStats();
 
     syncPreviousLifeToNextLife(previousLifeBuild);
@@ -357,8 +477,25 @@ function selectedWorldType() {
     return section?.items.find(item => selected.has(item.id));
 }
 function selectedSingleChoiceId(sectionId) {
+    if (sectionId === "known-world") return selectedKnownWorldIds()[0];
     const section = data.sections.find(item => item.id === sectionId);
     return section?.items.find(item => selected.has(item.id))?.id;
+}
+function selectedKnownWorldIds() {
+    const section = data.sections.find(item => item.id === "known-world");
+    return [...selected].filter(id => section?.items.some(item => item.id === id));
+}
+function choiceQuantity(id) {
+    return Math.max(1, Math.floor(Number(choiceQuantities[id]) || 1));
+}
+function hasWorldMixAndMatch() {
+    return selected.has("world-mix-and-match");
+}
+function worldMixWorldLimit() {
+    return 1 + (hasWorldMixAndMatch() ? choiceQuantity("world-mix-and-match") : 0);
+}
+function sectionSelectionMode(section) {
+    return section.id === "known-world" && hasWorldMixAndMatch() ? "multiple" : section.mode;
 }
 function worldAffinity(item, worldId = selectedWorldType()?.id) {
     const affinity = Number(item.worldAffinities?.[worldId]) || 0;
@@ -375,6 +512,7 @@ function purchaseCategory(section) {
     if ((section.title || "").startsWith("Physique:")) return "physique";
     if ((section.title || "").startsWith("Background:") || (section.title || "").startsWith("World:")) return "setting";
     if (section.id === "perks") return "perks";
+    if (section.id === "world-companions") return "companions";
     if (section.id.endsWith("-powers")) return "powers";
     if (section.id === "drawbacks") return "drawbacks";
     return "";
@@ -396,7 +534,7 @@ function purchaseMode(id) {
 }
 function lifetimeDiscountEligible(section, item) {
     const category = purchaseCategory(section);
-    return category === "physique" || category === "perks" || category === "powers"
+    return category === "physique" || category === "perks" || category === "powers" || category === "companions"
         || (category === "setting" && Number(item?.cost) >= 0);
 }
 function baseChoiceCost(item) {
@@ -405,7 +543,8 @@ function baseChoiceCost(item) {
 }
 function freeItemIsOwned(section, item) {
     const category = purchaseCategory(section);
-    return baseChoiceCost(item) === 0 && (category === "physique" || category === "perks" || category === "powers");
+    return baseChoiceCost(item) === 0
+        && (category === "physique" || category === "perks" || category === "powers" || category === "companions");
 }
 // "none"  - no purchase concept (patrons, stats, appearance, ...)
 // "owned" - already yours (carried permanently, or free and ownable): selectable, no purchase options
@@ -433,7 +572,7 @@ function enforceSingleChoiceCurses() {
 }
 
 function curseRemovalCost(item) {
-    return Math.abs(Number(item.cost) || 0);
+    return Math.abs(Number(item.cost) || 0) * (item.repeatable ? choiceQuantity(item.id) : 1);
 }
 function displayedCost(section, item) {
     if (isCursedChoice(section, item)) return "Cursed";
@@ -477,7 +616,8 @@ function sectionAvailable(section) {
     const alignments = patronAlignments();
     if (section.id === "local-power-talent" && !selectedWorldType()) return false;
     if (section.id === "known-world" && !["world-type", "timeline", "genre"].every(selectedSingleChoiceId)) return false;
-    if (section.id === "world-companions" && !selectedSingleChoiceId("known-world")) return false;
+    if (section.id === "world-companions" && !selectedKnownWorldIds().length
+        && !section.items.some(item => item.knownWorldId === "*")) return false;
     if (section.requiresPatron === true && !patrons.length) return false;
     if (typeof section.requiresPatron === "string" && !patrons.some(patron => patron.id === section.requiresPatron)) return false;
     if (section.requiresAlignment === true && !alignments.size) return false;
@@ -486,22 +626,38 @@ function sectionAvailable(section) {
 }
 
 function matchesWorldCompatibility(item, multipleField, singleField, selectedId) {
-    const compatibleIds = Array.isArray(item[multipleField])
-        ? item[multipleField]
-        : [item[singleField]];
-    return compatibleIds.includes(selectedId);
+    return worldCompatibilityIds(item, multipleField, singleField).includes(selectedId);
+}
+
+function worldCompatibilityIds(item, multipleField, singleField) {
+    if (!item || typeof item !== "object") return [];
+    const values = Array.isArray(item[multipleField]) ? item[multipleField] : [item[singleField]];
+    return [...new Set(values.filter(value => typeof value === "string" && value))];
+}
+
+function worldCompatibilitySummary(item) {
+    return [
+        ["Type", "worldTypeIds", "worldTypeId", "world-type"],
+        ["Timeline", "timelineIds", "timelineId", "timeline"],
+        ["Danger", "genreIds", "genreId", "genre"]
+    ].map(([label, multipleField, singleField, sectionId]) => {
+        const section = data.sections.find(candidate => candidate.id === sectionId);
+        const names = worldCompatibilityIds(item, multipleField, singleField).map(id =>
+            section?.items.find(option => option.id === id)?.name || id
+        );
+        return names.length ? `${label}: ${names.join(" / ")}` : "";
+    }).filter(Boolean).join(" · ");
 }
 
 function itemAvailable(section, item) {
     return sectionAvailable(section)
-        && (section.id !== "known-world" || (
+        && (section.id !== "world-companions"
+            || item.knownWorldId === "*" || selectedKnownWorldIds().includes(item.knownWorldId))
+        && (section.id !== "known-world" || hasWorldMixAndMatch() || (
             matchesWorldCompatibility(item, "worldTypeIds", "worldTypeId", selectedSingleChoiceId("world-type"))
             && matchesWorldCompatibility(item, "timelineIds", "timelineId", selectedSingleChoiceId("timeline"))
             && matchesWorldCompatibility(item, "genreIds", "genreId", selectedSingleChoiceId("genre"))
         ))
-        && (section.id !== "world-companions"
-            || item.knownWorldId === "*"
-            || item.knownWorldId === selectedSingleChoiceId("known-world"))
         && (section.id === "patron-choices" || !item.alignment || item.alignment === selectedAlignment()?.alignment || section.id === "patron-alignment")
         && (!item.requiresPatron || selectedPatrons().some(patron => patron.id === item.requiresPatron));
 }
@@ -519,25 +675,27 @@ function findChoice(id) {
     return null;
 }
 function choiceDisabledReason(section, item, selectedChoices = selected) {
-    if (section.mode === "single" && !isCursedChoice(section, item)) {
+    if (isCursedChoice(section, item)) return "Remove the curse before choosing this.";
+    if (item.requiresKnownWorld && !selectedSingleChoiceId("known-world")) return "Requires a known world.";
+    if (sectionSelectionMode(section) === "single" && !isCursedChoice(section, item)) {
         const activeCurse = section.items.find(choice => isCursedChoice(section, choice));
         if (activeCurse) {
             return `Locked by curse: ${activeCurse.name}. Remove the curse to choose another option.`;
         }
     }
     const unmetStat = Object.entries(item.requiresStats || {}).find(([id, minimum]) =>
-        (Number(stats[id]) || 0) < Number(minimum)
+        (Number(stats[id]) || 0) * statMultiplier(id, selectedChoices) < Number(minimum)
     );
     if (unmetStat) {
         const attribute = data.stats?.attributes.find(entry => entry.id === unmetStat[0]);
-        return `Requires ${Number(unmetStat[1])} or more ${attribute?.name || unmetStat[0]}.`;
+        return `Requires an effective ${attribute?.name || unmetStat[0]} of ${Number(unmetStat[1])} or more.`;
     }
     if (section.id === "patron-choices" && (item.alignment === "good" || item.alignment === "evil")) {
         const opposite = item.alignment === "good" ? "evil" : "good";
         const clash = selectedPatrons().find(patron => patron.alignment === opposite && patron.id !== item.id);
         if (clash) return `Incompatible with ${clash.name}: Good and Bad patrons can't be combined.`;
     }
-    const replacedIds = section.mode === "single"
+    const replacedIds = sectionSelectionMode(section) === "single"
         ? new Set(section.items.map(choice => choice.id))
         : new Set();
     const availableChoices = new Set([...selectedChoices].filter(id => !replacedIds.has(id)));
@@ -564,6 +722,9 @@ function sectionVisible(section) {
 
 function clearUnavailableSelections() {
     enforceSingleChoiceCurses();
+    const knownWorldIds = selectedKnownWorldIds();
+    knownWorldIds.slice(hasWorldMixAndMatch() ? worldMixWorldLimit() : 1)
+        .forEach(id => selected.delete(id));
     selected.forEach(id => {
         if (!findChoice(id) || id.startsWith("alignment-")) selected.delete(id);
     });
@@ -584,11 +745,17 @@ function clearUnavailableSelections() {
 function effectiveCost(section, item) {
     if (isCursedChoice(section, item)) return 0;
     const conditionalCost = item.costWhenSelected;
-    const cost = Number(
+    const baseCost = Number(
         conditionalCost && selected.has(conditionalCost.choiceId)
             ? conditionalCost.cost
             : item.cost
     ) || 0;
+    const multipliedCost = item.repeatable ? baseCost * choiceQuantity(item.id) : baseCost;
+    const cost = Object.entries(item.costMultipliers || {}).reduce((total, [sectionId, multipliers]) => {
+        const selectedId = selectedSingleChoiceId(sectionId);
+        const multiplier = Number(multipliers?.[selectedId]);
+        return total * (Number.isFinite(multiplier) && multiplier > 0 ? multiplier : 1);
+    }, multipliedCost);
     let discountedCost = hasLocalPowerDiscount(section, item)
         ? Math.floor(cost * (1 - worldAffinity(item) / 200))
         : cost;
@@ -621,11 +788,12 @@ function selectedCost() {
     return total;
 }
 
-function statMultiplier(id) {
+function statMultiplier(id, selectedChoices = selected) {
     let multiplier = 1;
     data.sections.forEach(section => section.items.forEach(item => {
+        if (!item) return;
         const modifier = Number(item.modifiers?.[id]);
-        if (selected.has(item.id) && Number.isFinite(modifier) && modifier > 0) multiplier *= modifier;
+        if (selectedChoices.has(item.id) && Number.isFinite(modifier) && modifier > 0) multiplier *= modifier;
     }));
     return multiplier;
 }
@@ -740,119 +908,156 @@ function statTier(value) {
     if (value < 161) return { name: "Myth", description: "A living myth—legendary capability whispered about across worlds." };
     return { name: "Singularity", description: "Singularity—transcends the scale entirely; a force unto itself." };
 }
-    function render() {
+function render() {
 
-        const q = ($("#search")?.value || "").toLowerCase();
-        const customCompanionCount = customCompanions.length;
-        $("#points").textContent = availableKarma();
-        $("#selected-count").textContent = selected.size + customCompanionCount;
-        $("#attribute-points").textContent = availableAttributePoints();
-        const groups = new Map();
-        data.sections.filter(sectionVisible).filter(section =>
-            !section.id.startsWith("appearance-") && section.id !== "local-power-talent"
-        ).forEach(sec => {
-            const title = sec.title || "";
-            const group = title.startsWith("Background:") ? ["background", "Background"]
-                : title.startsWith("World:") ? ["world", "World"]
-                    : title.startsWith("Companions:") ? ["companions", "Companions"]
-                        : title.startsWith("Physique:") ? ["physique", "Physique"]
-                            : title.startsWith("Powers:") ? ["powers", "Powers"]
-                                : title.startsWith("Patron:") ? ["patron", "Patron"]
-                                    : title.startsWith("Your Past:") ? ["past", "Your Past"]
-                                        : [sec.id, title];
+    const q = ($("#search")?.value || "").toLowerCase();
+    const customCompanionCount = customCompanions.length;
+    $("#points").textContent = availableKarma();
+    $("#selected-count").textContent = selected.size + customCompanionCount;
+    $("#attribute-points").textContent = availableAttributePoints();
+    const groups = new Map();
+    data.sections.filter(sectionVisible).filter(section =>
+        !section.id.startsWith("appearance-") && section.id !== "local-power-talent"
+    ).forEach(sec => {
+        const title = sec.title || "";
+        const group = title.startsWith("Background:") ? ["background", "Background"]
+            : title.startsWith("World:") ? ["world", "World"]
+                : title.startsWith("Companions:") ? ["companions", "Companions"]
+                    : title.startsWith("Physique:") ? ["physique", "Physique"]
+                        : title.startsWith("Powers:") ? ["powers", "Powers"]
+                            : title.startsWith("Patron:") ? ["patron", "Patron"]
+                                : title.startsWith("Your Past:") ? ["past", "Your Past"]
+                                    : [sec.id, title];
 
-            if (!groups.has(group[0])) groups.set(group[0], { title: group[1], sections: [] });
-            groups.get(group[0]).sections.push(sec);
+        if (!groups.has(group[0])) groups.set(group[0], { title: group[1], sections: [] });
+        groups.get(group[0]).sections.push(sec);
+    });
+
+    const permanentWorldCompanions = (data.sections.find(section => section.id === "world-companions")?.items || [])
+        .filter(item => permanentChoices.has(item.id));
+    const worldCompanionSection = data.sections.find(section => section.id === "world-companions");
+    if (permanentWorldCompanions.length) {
+        if (!groups.has("companions")) groups.set("companions", { title: "Companions", sections: [] });
+        groups.get("companions").sections.unshift({
+            id: "your-companions",
+            title: "Companions: Your Companions",
+            description: "Companions you permanently purchased in previous lives.",
+            mode: "multiple",
+            items: permanentWorldCompanions
         });
+    }
 
-        const lifeBtn = $("#toggle-active-life");
-        if (lifeBtn) {
-            lifeBtn.textContent = activeLife === "previous"
-                ? "Change: Previous Life"
-                : "Change: Next Life";
-            lifeBtn.classList.toggle("active", activeLife === "previous");
-        }
-        const heroTitle = document.querySelector("h1");
-        if (heroTitle) {
-            heroTitle.textContent = activeLife === "previous"
-                ? "Edit your previous life."
-                : "Build your next life.";
-        }
 
-        const world = selectedWorldType();
-        if (world && groups.has("powers")) {
-            const localItems = data.sections
-                .filter(section => section.id.endsWith("-powers"))
-                .flatMap(section => section.items
-                    .filter(item => worldAffinity(item, world.id) > 0)
-                    .map(item => ({ section, item })));
-            groups.get("powers").sections.unshift({
-                id: "local-powers",
-                title: "Powers: Local",
-                description: `Powers with an affinity for the ${world.name}. Higher affinity means a larger discount, up to 50%. Choose one here to select the same power in its regular category.`,
-                mode: "multiple",
-                items: localItems.map(({ item }) => item)
-            });
-        }
-        const renderGroup = (key, group) => {
-            const sections = group.sections.map(sec => {
-                if (sec.id === "patron-choices") return "";
-                const localTalent = sec.id === "local-powers"
-                    ? data.sections.find(section => section.id === "local-power-talent")
-                    : null;
-                const localTalentQuery = "local power talent";
-                const showLocalTalent = localTalent && (!q || localTalentQuery.includes(q)
-                    || localTalent.items.some(item => `${item.name} ${item.description}`.toLowerCase().includes(q)));
-                const localTalentExpanded = showLocalTalent
-                    && (openSections.has("local-power-talent") || Boolean(q));
-                const localTalentSelectedCount = localTalent?.items.filter(item => selected.has(item.id)).length || 0;
-                const localTalentItems = localTalent?.items.filter(item =>
-                    itemAvailable(localTalent, item)
-                    && (!q || `${item.name} ${item.description}`.toLowerCase().includes(q))
+    const lifeBtn = $("#toggle-active-life");
+    if (lifeBtn) {
+        lifeBtn.textContent = activeLife === "previous"
+            ? "Previous Life"
+            : "Next Life";
+        lifeBtn.classList.toggle("active", activeLife === "previous");
+    }
+    const heroTitle = document.querySelector("h1");
+    if (heroTitle) {
+        heroTitle.textContent = activeLife === "previous"
+            ? "Edit your previous life."
+            : "Build your next life.";
+    }
+
+    const world = selectedWorldType();
+    const knownWorldSection = data.sections.find(section => section.id === "known-world");
+    const worldTypeOptions = data.sections.find(section => section.id === "world-type")?.items || [];
+    const filteredKnownWorlds = (knownWorldSection?.items || []).filter(item =>
+        (!knownWorldTypeFilter
+            || matchesWorldCompatibility(item, "worldTypeIds", "worldTypeId", knownWorldTypeFilter))
+        && `${item.name} ${item.description}`.toLowerCase().includes(knownWorldSearch.toLowerCase())
+    );
+    if (world && groups.has("powers")) {
+        const localItems = data.sections
+            .filter(section => section.id.endsWith("-powers"))
+            .flatMap(section => section.items
+                .filter(item => worldAffinity(item, world.id) > 0)
+                .map(item => ({ section, item })));
+        groups.get("powers").sections.unshift({
+            id: "local-powers",
+            title: "Powers: Local",
+            description: `Powers with an affinity for the ${world.name}. Higher affinity means a larger discount, up to 50%. Choose one here to select the same power in its regular category.`,
+            mode: "multiple",
+            items: localItems.map(({ item }) => item)
+        });
+    }
+    const renderGroup = (key, group) => {
+        const sections = group.sections.map(sec => {
+            if (sec.id === "patron-choices") return "";
+            if (sec.id === "your-companions") {
+                const companions = sec.items.filter(item => !q
+                    || `${item.name} ${item.description}`.toLowerCase().includes(q));
+                if (!companions.length) return "";
+                return `<section class="section subsection" id="your-companions"><h3 class="section-toggle-title">Your Companions</h3><p class="desc">${escapeHTML(sec.description)}</p><div class="grid">${companions.map(item => {
+                    const worldName = findChoice(item.knownWorldId)?.item.name;
+                    const available = worldCompanionSection && itemAvailable(worldCompanionSection, item);
+                    const active = selected.has(item.id);
+                    const companionAction = available
+                        ? active ? "Deselect for this life" : "Bring into this life"
+                        : `Choose ${worldName || "its native world"} to select`;
+                    return `<article class="card ${active ? "selected" : ""}"><div class="card-main"><div class="card-top"><h3>${escapeHTML(item.name)}</h3><span class="cost">Permanent</span></div><p>${escapeHTML(item.description || "")}</p>${worldName ? `<span class="tag">From ${escapeHTML(worldName)}</span>` : ""}<button type="button" class="purchase-option" data-owned-companion="${escapeHTML(item.id)}" ${available ? "" : "disabled"} aria-pressed="${active}">${companionAction}</button></div></article>`;
+                }).join("")}</div></section>`;
+            }
+            const localTalent = sec.id === "local-powers"
+                ? data.sections.find(section => section.id === "local-power-talent")
+                : null;
+            const localTalentQuery = "local power talent";
+            const showLocalTalent = localTalent && (!q || localTalentQuery.includes(q)
+                || localTalent.items.some(item => `${item.name} ${item.description}`.toLowerCase().includes(q)));
+            const localTalentExpanded = showLocalTalent
+                && (openSections.has("local-power-talent") || Boolean(q));
+            const localTalentSelectedCount = localTalent?.items.filter(item => selected.has(item.id)).length || 0;
+            const localTalentItems = localTalent?.items.filter(item =>
+                itemAvailable(localTalent, item)
+                && (!q || `${item.name} ${item.description}`.toLowerCase().includes(q))
+            ) || [];
+            const localTalentMarkup = showLocalTalent
+                ? `<section class="section subsection local-talent-section" id="local-power-talent"><button class="section-toggle subsection-toggle" type="button" aria-expanded="${localTalentExpanded}" aria-controls="content-local-power-talent"><span class="section-toggle-main"><span class="section-toggle-title">Local Power Talent</span><span class="section-toggle-meta">Choose one${localTalentSelectedCount ? ` · ${localTalentSelectedCount} selected` : ""}</span></span><span class="section-chevron" aria-hidden="true">${localTalentExpanded ? "−" : "+"}</span></button><div class="section-content" id="content-local-power-talent" ${localTalentExpanded ? "" : "hidden"}><p class="desc">Choose your talent for powers native to the ${escapeHTML(world?.name || "selected world")}. This represents aptitude, not an automatic purchase of a power.</p>${localTalentExpanded ? `<div class="grid">${localTalentItems.map(item => renderCard(localTalent, item)).join("")}</div>` : ""}</div></section>`
+                : "";
+            if (sec.id === "patron-alignment") {
+                const patronSection = data.sections.find(section => section.id === "patron-choices");
+                const youPatron = patronSection?.items.find(item => item.id === "patron-you");
+                const showYouPatron = youPatron && (!q || (`${youPatron.name} ${youPatron.description}`).toLowerCase().includes(q));
+                const patronItems = patronSection?.items.filter(item =>
+                    item.id !== "patron-you"
+                    && item.alignment
+                    && itemAvailable(patronSection, item)
+                    && (item.name + " " + item.description).toLowerCase().includes(q)
                 ) || [];
-                const localTalentMarkup = showLocalTalent
-                    ? `<section class="section subsection local-talent-section" id="local-power-talent"><button class="section-toggle subsection-toggle" type="button" aria-expanded="${localTalentExpanded}" aria-controls="content-local-power-talent"><span class="section-toggle-main"><span class="section-toggle-title">Local Power Talent</span><span class="section-toggle-meta">Choose one${localTalentSelectedCount ? ` · ${localTalentSelectedCount} selected` : ""}</span></span><span class="section-chevron" aria-hidden="true">${localTalentExpanded ? "−" : "+"}</span></button><div class="section-content" id="content-local-power-talent" ${localTalentExpanded ? "" : "hidden"}><p class="desc">Choose your talent for powers native to the ${escapeHTML(world?.name || "selected world")}. This represents aptitude, not an automatic purchase of a power.</p>${localTalentExpanded ? `<div class="grid">${localTalentItems.map(item => renderCard(localTalent, item)).join("")}</div>` : ""}</div></section>`
+                const alignments = sec.items.filter(item =>
+                    (item.name + " " + item.description).toLowerCase().includes(q)
+                    || (patronAlignments().has(item.alignment) && patronItems.length > 0)
+                );
+                if (!alignments.length && !patronItems.length && !showYouPatron) return "";
+                const expanded = openSections.has(sec.id) || Boolean(q);
+                const selectedCount = patronSection?.items.filter(item => selected.has(item.id)).length || 0;
+                const alignmentAccordions = alignments.map(item => {
+                    const alignmentKey = `alignment-accordion-${item.alignment}`;
+                    const alignmentExpanded = openSections.has(alignmentKey) || Boolean(q);
+                    const chosenHere = selectedPatrons().filter(patron => patron.alignment === item.alignment);
+                    const selectedInAlignment = chosenHere.length > 0;
+                    const matchingPatrons = patronItems.filter(patron => patron.alignment === item.alignment);
+                    return `<section class="section subsection alignment-option" id="${escapeHTML(alignmentKey)}"><button class="section-toggle subsection-toggle alignment-accordion-toggle" type="button" data-alignment-choice="${escapeHTML(item.id)}" aria-expanded="${alignmentExpanded}" aria-controls="content-${escapeHTML(alignmentKey)}"><span class="section-toggle-main"><span class="section-toggle-title">${escapeHTML(item.name)}</span><span class="section-toggle-meta">${selectedInAlignment ? `Selected · ${escapeHTML(chosenHere.map(patron => patron.name).join(", "))}` : "Browse patrons"}</span></span><span class="section-chevron" aria-hidden="true">${alignmentExpanded ? "−" : "+"}</span></button><div class="section-content alignment-accordion-content" id="content-${escapeHTML(alignmentKey)}" ${alignmentExpanded ? "" : "hidden"}>${alignmentExpanded ? `<p class="desc alignment-perk">${escapeHTML(item.description || "")}</p><div class="patron-choice-list"><h3>Choose any ${escapeHTML(item.name)} patrons</h3><div class="grid">${matchingPatrons.map(patron => renderCard(patronSection, patron)).join("")}</div></div>` : ""}</div></section>`;
+                }).join("");
+                const youChoice = showYouPatron
+                    ? `<div class="patron-choice-list you-patron-choice"><h3>A patron from another life</h3><div class="grid">${renderCard(patronSection, youPatron)}</div></div>`
                     : "";
-                if (sec.id === "patron-alignment") {
-                    const patronSection = data.sections.find(section => section.id === "patron-choices");
-                    const youPatron = patronSection?.items.find(item => item.id === "patron-you");
-                    const showYouPatron = youPatron && (!q || (`${youPatron.name} ${youPatron.description}`).toLowerCase().includes(q));
-                    const patronItems = patronSection?.items.filter(item =>
-                        item.id !== "patron-you"
-                        && item.alignment
-                        && itemAvailable(patronSection, item)
-                        && (item.name + " " + item.description).toLowerCase().includes(q)
-                    ) || [];
-                    const alignments = sec.items.filter(item =>
-                        (item.name + " " + item.description).toLowerCase().includes(q)
-                        || (patronAlignments().has(item.alignment) && patronItems.length > 0)
-                    );
-                    if (!alignments.length && !patronItems.length && !showYouPatron) return "";
-                    const expanded = openSections.has(sec.id) || Boolean(q);
-                    const selectedCount = patronSection?.items.filter(item => selected.has(item.id)).length || 0;
-                    const alignmentAccordions = alignments.map(item => {
-                        const alignmentKey = `alignment-accordion-${item.alignment}`;
-                        const alignmentExpanded = openSections.has(alignmentKey) || Boolean(q);
-                        const chosenHere = selectedPatrons().filter(patron => patron.alignment === item.alignment);
-                        const selectedInAlignment = chosenHere.length > 0;
-                        const matchingPatrons = patronItems.filter(patron => patron.alignment === item.alignment);
-                        return `<section class="section subsection alignment-option" id="${escapeHTML(alignmentKey)}"><button class="section-toggle subsection-toggle alignment-accordion-toggle" type="button" data-alignment-choice="${escapeHTML(item.id)}" aria-expanded="${alignmentExpanded}" aria-controls="content-${escapeHTML(alignmentKey)}"><span class="section-toggle-main"><span class="section-toggle-title">${escapeHTML(item.name)}</span><span class="section-toggle-meta">${selectedInAlignment ? `Selected · ${escapeHTML(chosenHere.map(patron => patron.name).join(", "))}` : "Browse patrons"}</span></span><span class="section-chevron" aria-hidden="true">${alignmentExpanded ? "−" : "+"}</span></button><div class="section-content alignment-accordion-content" id="content-${escapeHTML(alignmentKey)}" ${alignmentExpanded ? "" : "hidden"}>${alignmentExpanded ? `<p class="desc alignment-perk">${escapeHTML(item.description || "")}</p><div class="patron-choice-list"><h3>Choose any ${escapeHTML(item.name)} patrons</h3><div class="grid">${matchingPatrons.map(patron => renderCard(patronSection, patron)).join("")}</div></div>` : ""}</div></section>`;
-                    }).join("");
-                    const youChoice = showYouPatron
-                        ? `<div class="patron-choice-list you-patron-choice"><h3>A patron from another life</h3><div class="grid">${renderCard(patronSection, youPatron)}</div></div>`
-                        : "";
-                    return `<section class="section subsection" id="${escapeHTML(sec.id)}"><button class="section-toggle subsection-toggle" type="button" aria-expanded="${expanded}" aria-controls="content-${escapeHTML(sec.id)}"><span class="section-toggle-main"><span class="section-toggle-title">${escapeHTML(sec.title.replace(/^Patron:\s*/, ""))}</span><span class="section-toggle-meta">Choose any${selectedCount ? ` · ${selectedCount} selected${selectedCount > 1 ? ` · loans ${patronLoanMultiplier()}×` : ""}` : ""}</span></span><span class="section-chevron" aria-hidden="true">${expanded ? "−" : "+"}</span></button><div class="section-content" id="content-${escapeHTML(sec.id)}" ${expanded ? "" : "hidden"}><p class="desc">${escapeHTML(sec.description || "")}</p>${youChoice}${alignmentAccordions}</div></section>`;
-                }
-                const items = sec.items.filter(i => itemAvailable(sec, i) && (i.name + " " + i.description).toLowerCase().includes(q));
-                if (sec.id.endsWith("-powers") || sec.id === "local-powers") {
-                    items.sort((a, b) => (Number(a.cost) || 0) - (Number(b.cost) || 0));
-                }
+                return `<section class="section subsection" id="${escapeHTML(sec.id)}"><button class="section-toggle subsection-toggle" type="button" aria-expanded="${expanded}" aria-controls="content-${escapeHTML(sec.id)}"><span class="section-toggle-main"><span class="section-toggle-title">${escapeHTML(sec.title.replace(/^Patron:\s*/, ""))}</span><span class="section-toggle-meta">Choose any${selectedCount ? ` · ${selectedCount} selected${selectedCount > 1 ? ` · loans ${patronLoanMultiplier()}×` : ""}` : ""}</span></span><span class="section-chevron" aria-hidden="true">${expanded ? "−" : "+"}</span></button><div class="section-content" id="content-${escapeHTML(sec.id)}" ${expanded ? "" : "hidden"}><p class="desc">${escapeHTML(sec.description || "")}</p>${youChoice}${alignmentAccordions}</div></section>`;
+            }
+            let items = sec.items.filter(i => itemAvailable(sec, i) && (i.name + " " + i.description).toLowerCase().includes(q));
+            if (sec.id === "world-companions") {
+                items = items.sort((a, b) => Number(a.id === "someone-else") - Number(b.id === "someone-else"));
+            }
+            if (sec.id.endsWith("-powers") || sec.id === "local-powers") {
+                items.sort((a, b) => (Number(a.cost) || 0) - (Number(b.cost) || 0));
+            }
 
-                const customCompanionMarkup = sec.id === "previous-life-companions" ? `
+            const customCompanionMarkup = sec.id === "previous-life-companions" ? `
     <div class="custom-companion-builder">
         <h3>Create a Custom Companion</h3>
-        <p class="desc">Want to only bring a specific person on your next journey.</p>
-        <div class="custom-companion-form">
         <label>Companion name<input type="text" id="custom-comp-name" placeholder="e.g., your Family"></label>
         <label>Karmic tie<select id="custom-comp-type">
             <option value="Soul Mate">Soul Mate</option>
@@ -882,74 +1087,120 @@ function statTier(value) {
     ` : "";
 
 
-                if (!items.length && !showLocalTalent && !["patron-loan", "patron-missions"].includes(sec.id)
-                    && !(sec.id === "world-companions" && !q)) return "";
-                const standalone = group.sections.length === 1 && key !== "patron" && key !== "companions";
-                const expanded = (standalone ? openGroups.has(key) : openSections.has(sec.id)) || Boolean(q);
-                const selectedCount = sec.items.filter(item => itemAvailable(sec, item) && selected.has(item.id)).length
-                    + (sec.id === "previous-life-companions" ? customCompanionCount : 0);
-                const toggleClass = standalone ? "group-toggle standalone-toggle" : "subsection-toggle";
-                const toggleData = standalone ? `data-group="${escapeHTML(key)}"` : "";
-                const title = standalone ? group.title : sec.title.replace(/^(?:Patron|Companions):\s*/, "");
-                const randomizer = standalone && key === "background"
-                    ? '<button type="button" class="background-randomize" data-randomize-background>Randomize background</button>'
-                    : standalone && key === "past"
-                        ? '<button type="button" class="background-randomize" data-open-previous-summary>Import Previous Life</button>'
-                        : "";
-
-                const unavailableMessage = sec.id === "patron-loan" && !selectedPatron()
-                    ? "Choose a patron first to access an optional loan."
-                    : sec.id === "patron-missions" && !patronAlignments().has("neutral")
-                        ? selectedPatron() ? "Missions are only available from Neutral patrons." : "Choose a Neutral patron to unlock missions."
-                        : "";
-                const emptyWorldCompanionMessage = sec.id === "world-companions" && !items.length && !q
-                    ? '<p class="companion-empty-state">No characters have been added for this world yet. You can create a custom companion under Previous Life Companion.</p>'
+            if (!items.length && !showLocalTalent && !["patron-loan", "patron-missions"].includes(sec.id)
+                && !(sec.id === "world-companions" && !q)) return "";
+            const standalone = group.sections.length === 1 && key !== "patron" && key !== "companions";
+            const expanded = (standalone ? openGroups.has(key) : openSections.has(sec.id)) || Boolean(q);
+            const selectedCount = sec.items.filter(item => itemAvailable(sec, item) && selected.has(item.id)).length
+                + (sec.id === "previous-life-companions" ? customCompanionCount : 0);
+            const toggleClass = standalone ? "group-toggle standalone-toggle" : "subsection-toggle";
+            const toggleData = standalone ? `data-group="${escapeHTML(key)}"` : "";
+            const title = standalone ? group.title : sec.title.replace(/^(?:Patron|Companions):\s*/, "");
+            const randomizer = standalone && key === "background"
+                ? '<button type="button" class="background-randomize" data-randomize-background>Randomize background</button>'
+                : standalone && key === "past"
+                    ? '<button type="button" class="background-randomize" data-open-previous-summary>Import Previous Life</button>'
                     : "";
-                return `<section class="section ${standalone ? "" : "subsection"}" id="${escapeHTML(sec.id)}"><button class="section-toggle ${toggleClass}" type="button" ${toggleData} aria-expanded="${expanded}" aria-controls="content-${escapeHTML(sec.id)}"><span class="section-toggle-main"><span class="section-toggle-title">${escapeHTML(title)}</span><span class="section-toggle-meta">${sec.mode === "single" ? "Choose one" : "Choose any"}${selectedCount ? ` · ${selectedCount} selected` : ""}</span></span><span class="section-chevron" aria-hidden="true">${expanded ? "−" : "+"}</span></button><div class="section-content" id="content-${escapeHTML(sec.id)}" ${expanded ? "" : "hidden"}>${randomizer}<p class="desc">${escapeHTML(sec.description || "")}</p>${sec.id === "local-powers" ? localTalentMarkup : ""}${unavailableMessage ? `<p class="desc">${escapeHTML(unavailableMessage)}</p>` : `<div class="grid">${items.map(item => {
-                    return renderCard(sec, item);
-                }).join("")}</div>${emptyWorldCompanionMessage}${customCompanionMarkup}`}</div></section>`;
-            }).filter(Boolean);
-            if (!sections.length) return "";
-            if (group.sections.length === 1 && key !== "patron" && key !== "companions") return sections.join("");
-            const expanded = openGroups.has(key) || Boolean(q) || settings.autoExpandSections;
-            const selectedCount = group.sections.reduce((count, sec) => count + sec.items.filter(item => itemAvailable(sec, item) && selected.has(item.id)).length, 0);
-            const randomizer = key === "background" ? '<button type="button" class="background-randomize" data-randomize-background>Randomize background</button>' : "";
-            const groupSelectedCount = selectedCount + (key === "companions" ? customCompanionCount : 0);
-            const groupDescription = key === "companions" ? '<p class="desc companion-intro">Spend Karma to form karmic ties for your next life.</p>' : "";
-            return `<section class="section group-section"><button class="section-toggle group-toggle" type="button" data-group="${escapeHTML(key)}" aria-expanded="${expanded}" aria-controls="group-content-${escapeHTML(key)}"><span class="section-toggle-main"><span class="section-toggle-title">${escapeHTML(group.title)}</span>${groupSelectedCount ? `<span class="section-toggle-meta">${groupSelectedCount} selected</span>` : ""}</span><span class="section-chevron" aria-hidden="true">${expanded ? "−" : "+"}</span></button><div class="group-content" id="group-content-${escapeHTML(key)}" ${expanded ? "" : "hidden"}>${randomizer}${groupDescription}${sections.join("")}</div></section>`;
-        };
-        const renderedKeys = new Set();
-        const renderKeys = keys => keys.map(key => {
-            const group = groups.get(key);
-            if (!group) return "";
-            renderedKeys.add(key);
-            return renderGroup(key, group);
-        }).join("");
 
-        const geneticOpen = openGroups.has("genetic-predisposition") || Boolean(q) || settings.autoExpandSections;
+            const unavailableMessage = sec.id === "patron-loan" && !selectedPatron()
+                ? "Choose a patron first to access an optional loan."
+                : sec.id === "patron-missions" && !patronAlignments().has("neutral")
+                    ? selectedPatron() ? "Missions are only available from Neutral patrons." : "Choose a Neutral patron to unlock missions."
+                    : "";
+            const emptyWorldCompanionMessage = sec.id === "world-companions" && !items.length && !q
+                ? '<p class="companion-empty-state">No characters have been added for this world yet. You can create a custom companion under Previous Life Companion.</p>'
+                : "";
+            const selectionMode = sectionSelectionMode(sec);
+            const worldMixStatus = sec.id === "known-world" && hasWorldMixAndMatch()
+                ? ` · ${selectedKnownWorldIds().length}/${worldMixWorldLimit()} worlds · first world sets classifications`
+                : "";
+            return `<section class="section ${standalone ? "" : "subsection"}" id="${escapeHTML(sec.id)}"><button class="section-toggle ${toggleClass}" type="button" ${toggleData} aria-expanded="${expanded}" aria-controls="content-${escapeHTML(sec.id)}"><span class="section-toggle-main"><span class="section-toggle-title">${escapeHTML(title)}</span><span class="section-toggle-meta">${selectionMode === "single" ? "Choose one" : "Choose any"}${selectedCount ? ` · ${selectedCount} selected` : ""}${worldMixStatus}</span></span><span class="section-chevron" aria-hidden="true">${expanded ? "−" : "+"}</span></button><div class="section-content" id="content-${escapeHTML(sec.id)}" ${expanded ? "" : "hidden"}>${randomizer}<p class="desc">${escapeHTML(sec.description || "")}</p>${sec.id === "local-powers" ? localTalentMarkup : ""}${unavailableMessage ? `<p class="desc">${escapeHTML(unavailableMessage)}</p>` : `<div class="grid">${items.map(item => {
+                return renderCard(sec, item);
+            }).join("")}</div>${emptyWorldCompanionMessage}${customCompanionMarkup}`}</div></section>`;
+        }).filter(Boolean);
+        if (!sections.length) return "";
+        if (group.sections.length === 1 && key !== "patron" && key !== "companions") return sections.join("");
+        const expanded = openGroups.has(key) || Boolean(q) || settings.autoExpandSections;
+        const selectedIds = new Set(group.sections.flatMap(sec =>
+            sec.items
+                .filter(item => itemAvailable(sec, item) && selected.has(item.id))
+                .map(item => item.id)
+        ));
+        const selectedCount = selectedIds.size;
+        const randomizer = key === "background" ? '<button type="button" class="background-randomize" data-randomize-background>Randomize background</button>' : "";
+        const groupSelectedCount = selectedCount + (key === "companions" ? customCompanionCount : 0);
+        const groupDescription = key === "companions" ? '<p class="desc companion-intro">Spend Karma to form karmic ties for your next life.</p>' : "";
+        const knownWorldBrowserMarkup = key === "world" ? `
+                <section class="known-world-browser">
+                    <button type="button" class="known-world-browser-toggle" data-toggle-known-world-picker aria-expanded="${knownWorldPickerOpen}">
+                        ${knownWorldPickerOpen ? "Hide all worlds" : "See all worlds"}
+                    </button>
+                    ${knownWorldPickerOpen ? `
+                        <div class="known-world-picker">
+                            <label class="known-world-search-label">Search known worlds
+                                <input id="known-world-search" type="search" value="${escapeHTML(knownWorldSearch)}" placeholder="Search worlds by name or description">
+                            </label>
+                            <div class="known-world-type-filters" aria-label="Filter known worlds by type">
+                                <button type="button" data-known-world-type="" aria-pressed="${!knownWorldTypeFilter}">All types</button>
+                                ${worldTypeOptions.map(type => `
+                                    <button type="button" data-known-world-type="${escapeHTML(type.id)}" aria-pressed="${knownWorldTypeFilter === type.id}">
+                                        ${escapeHTML(type.name)}
+                                    </button>
+                                `).join("")}
+                            </div>
+                            <p class="desc">${filteredKnownWorlds.length} known ${filteredKnownWorlds.length === 1 ? "world" : "worlds"}. ${hasWorldMixAndMatch() ? `You may select ${worldMixWorldLimit()} total; the first selected world sets the type, timeline, and danger level.` : "Selecting one sets its compatible type, timeline, and danger level."}</p>
+                            <div class="grid known-world-results">
+                                ${filteredKnownWorlds.map(item => {
+            const limitReached = hasWorldMixAndMatch()
+                && selectedKnownWorldIds().length >= worldMixWorldLimit()
+                && !selected.has(item.id);
+            return `
+                                    <button type="button" class="known-world-option${selected.has(item.id) ? " selected" : ""}" data-pick-known-world="${escapeHTML(item.id)}" aria-pressed="${selected.has(item.id)}" ${limitReached ? "disabled" : ""}>
+                                        <strong>${escapeHTML(item.name)}</strong>
+                                        <span>${escapeHTML(item.description || "")}</span>
+                                        <span class="tag">${escapeHTML(worldCompatibilitySummary(item))}</span>
+                                    </button>`;
+        }).join("") || '<p class="empty">No known worlds match this search.</p>'}
+                            </div>
+                        </div>
+                    ` : ""}
+                </section>
+            ` : "";
+        return `<section class="section group-section"><button class="section-toggle group-toggle" type="button" data-group="${escapeHTML(key)}" aria-expanded="${expanded}" aria-controls="group-content-${escapeHTML(key)}"><span class="section-toggle-main"><span class="section-toggle-title">${escapeHTML(group.title)}</span>${groupSelectedCount ? `<span class="section-toggle-meta">${groupSelectedCount} selected</span>` : ""}</span><span class="section-chevron" aria-hidden="true">${expanded ? "−" : "+"}</span></button><div class="group-content" id="group-content-${escapeHTML(key)}" ${expanded ? "" : "hidden"}>${randomizer}${groupDescription}${knownWorldBrowserMarkup}${sections.join("")}</div></section>`;
+    };
+    const renderedKeys = new Set();
+    const renderKeys = keys => keys.map(key => {
+        const group = groups.get(key);
+        if (!group) return "";
+        renderedKeys.add(key);
+        return renderGroup(key, group);
+    }).join("");
 
-        const physiqueMarkup = groups.has("physique") ? renderGroup("physique", groups.get("physique")) : "";
-        if (groups.has("physique")) renderedKeys.add("physique");
-        const geneticSelectedCount = groups.get("physique")?.sections.reduce((count, section) =>
-            count + section.items.filter(item => itemAvailable(section, item) && selected.has(item.id)).length, 0
-        ) || 0;
-        $("#sections-before-genetic").innerHTML = renderKeys(["past", "patron", "world", "companions", "background"]);
+    const geneticOpen = openGroups.has("genetic-predisposition") || Boolean(q) || settings.autoExpandSections;
 
-        $("#genetic-physique").innerHTML = physiqueMarkup;
-        $("#sections-after-genetic").innerHTML = renderKeys(
-            [...new Set(["perks", "powers", "drawbacks", ...groups.keys()])]
-                .filter(key => !renderedKeys.has(key))
-        );
-        $("#genetic-predisposition-toggle").setAttribute("aria-expanded", String(geneticOpen));
-        $("#genetic-predisposition-toggle").querySelector(".section-toggle-meta").textContent =
-            `Physique, attributes, and appearance${geneticSelectedCount ? ` · ${geneticSelectedCount} selected` : ""}`;
-        $("#genetic-predisposition-content").hidden = !geneticOpen;
-        $("#genetic-predisposition-chevron").textContent = geneticOpen ? "−" : "+";
-        $("#stats-toggle").setAttribute("aria-expanded", String(statsOpen));
-        $("#stats-content").hidden = !statsOpen;
-        $("#stats-chevron").textContent = statsOpen ? "−" : "+";
-        renderStats();
-    }
+    const physiqueMarkup = groups.has("physique") ? renderGroup("physique", groups.get("physique")) : "";
+    if (groups.has("physique")) renderedKeys.add("physique");
+    const geneticSelectedCount = groups.get("physique")?.sections.reduce((count, section) =>
+        count + section.items.filter(item => itemAvailable(section, item) && selected.has(item.id)).length, 0
+    ) || 0;
+    $("#sections-before-genetic").innerHTML = renderKeys(["past", "patron", "world", "companions", "background"]);
+
+    $("#genetic-physique").innerHTML = physiqueMarkup;
+    $("#sections-after-genetic").innerHTML = renderKeys(
+        [...new Set(["perks", "powers", "drawbacks", ...groups.keys()])]
+            .filter(key => !renderedKeys.has(key))
+    );
+    $("#genetic-predisposition-toggle").setAttribute("aria-expanded", String(geneticOpen));
+    $("#genetic-predisposition-toggle").querySelector(".section-toggle-meta").textContent =
+        `Physique, attributes, and appearance${geneticSelectedCount ? ` · ${geneticSelectedCount} selected` : ""}`;
+    $("#genetic-predisposition-content").hidden = !geneticOpen;
+    $("#genetic-predisposition-chevron").textContent = geneticOpen ? "−" : "+";
+    $("#stats-toggle").setAttribute("aria-expanded", String(statsOpen));
+    $("#stats-content").hidden = !statsOpen;
+    $("#stats-chevron").textContent = statsOpen ? "−" : "+";
+    renderStats();
+    syncBackgroundMusic();
+}
 function renderCard(section, item) {
     const active = selected.has(item.id), cost = effectiveCost(section, item);
     const reason = choiceDisabledReason(section, item);
@@ -968,6 +1219,13 @@ function renderCard(section, item) {
                 return `<button type="button" class="purchase-option" data-purchase-mode="${mode}" data-id="${escapeHTML(item.id)}" aria-pressed="${active && currentMode === mode}" ${reason ? "disabled" : ""}>${modeLabel}</button>`;
             }).join("")}</div>`
             : "";
+    const quantity = choiceQuantity(item.id);
+    const quantityControls = item.repeatable && active && !cursed
+        ? `<div class="purchase-options quantity-control"><button type="button" class="purchase-option" data-choice-quantity="${escapeHTML(item.id)}" data-quantity-delta="-1" aria-label="Remove one ${escapeHTML(item.name)} rank" ${quantity <= 1 ? "disabled" : ""}>−</button><span>Rank ${quantity} · ${quantity} ${escapeHTML(item.repeatUnit || "purchase")}${quantity === 1 ? "" : "s"} · ${escapeHTML(item.repeatLabel || `${costLabel(cost / quantity)} each${isPermanentDrawback(section, item) ? " (Permanent: 3×)" : ""}`)}</span><button type="button" class="purchase-option" data-choice-quantity="${escapeHTML(item.id)}" data-quantity-delta="1" aria-label="Add one ${escapeHTML(item.name)} rank">+</button></div>`
+        : "";
+    const companionCostControl = item.id === "someone-else"
+        ? `<label class="companion-cost-control">Karma cost<input type="number" data-companion-cost="${escapeHTML(item.id)}" min="0" step="5" value="${Math.max(0, Number(item.cost) || 0)}" aria-label="Karma cost for ${escapeHTML(item.name)}"></label>`
+        : "";
 
     const cardCost = cursed ? `Cursed · remove for ${costLabel(removeCurseCost)}` : displayedCost(section, item);
     const owned = state === "owned";
@@ -981,7 +1239,10 @@ function renderCard(section, item) {
         description = description.replace(/^(\d+) points\./, (match, amount) =>
             `${Number(amount) * loanMultiplier} points (${amount} × ${loanMultiplier} patrons).`);
     }
-    return `<article class="card ${active ? "selected" : ""} ${reason ? "disabled" : ""}" data-id="${escapeHTML(item.id)}"><div class="card-main" role="button" tabindex="${reason ? "-1" : "0"}" aria-pressed="${active}" aria-disabled="${Boolean(reason)}"><div class="card-top"><h3>${escapeHTML(item.name)}</h3><span class="cost ${(cursed ? removeCurseCost : cost) > 0 ? "spend" : ""}">${escapeHTML(cardCost)}</span></div><p>${escapeHTML(description)}</p><span class="tag">${escapeHTML(cardTag)}</span></div>${purchaseControls}</article>`;
+    const nativeWorld = section.id === "world-companions" && item.knownWorldId !== "*"
+        ? findChoice(item.knownWorldId)?.item.name
+        : "";
+    return `<article class="card ${active ? "selected" : ""} ${reason ? "disabled" : ""}" data-id="${escapeHTML(item.id)}"><div class="card-main" role="button" tabindex="${reason ? "-1" : "0"}" aria-pressed="${active}" aria-disabled="${Boolean(reason)}"><div class="card-top"><h3>${escapeHTML(item.name)}</h3><span class="cost ${(cursed ? removeCurseCost : cost) > 0 ? "spend" : ""}">${escapeHTML(cardCost)}</span></div><p>${escapeHTML(description)}</p>${nativeWorld ? `<span class="tag">Native to ${escapeHTML(nativeWorld)}</span>` : ""}<span class="tag">${escapeHTML(cardTag)}</span></div>${companionCostControl}${purchaseControls}${quantityControls}</article>`;
 }
 function choosePurchaseMode(id, mode) {
 
@@ -996,6 +1257,7 @@ function choosePurchaseMode(id, mode) {
     if (choice.section.mode === "single") choice.section.items.forEach(item => selected.delete(item.id));
     selected.add(id);
     purchaseModes[id] = mode;
+    if (choice.item.repeatable) choiceQuantities[id] = Math.max(1, choiceQuantity(id));
     if (canCarryPermanently(choice.section, choice.item)) {
         if (mode === "permanent") {
             if (!permanentChoices.has(id)) currentLifePermanentChoices.add(id);
@@ -1021,6 +1283,7 @@ function removeCurse(id) {
         return;
     }
     selected.delete(id);
+    delete choiceQuantities[id];
     if (currentLifePermanentChoices.has(id)) {
         currentLifePermanentChoices.delete(id);
         permanentChoices.delete(id);
@@ -1034,10 +1297,61 @@ function removeCurse(id) {
     render();
 }
 
-function toggle(id) {
+function selectKnownWorldClassifications(item, preferredWorldTypeId) {
+    const classifications = [
+        {
+            sectionId: "world-type",
+            ids: worldCompatibilityIds(item, "worldTypeIds", "worldTypeId"),
+            preferredId: preferredWorldTypeId
+        },
+        {
+            sectionId: "timeline",
+            ids: worldCompatibilityIds(item, "timelineIds", "timelineId")
+        },
+        {
+            sectionId: "genre",
+            ids: worldCompatibilityIds(item, "genreIds", "genreId")
+        }
+    ];
+    const assignments = classifications.map(classification => {
+        const section = data.sections.find(candidate => candidate.id === classification.sectionId);
+        const currentId = section?.items.find(choice =>
+            selected.has(choice.id) && classification.ids.includes(choice.id)
+        )?.id;
+        const choiceId = classification.preferredId && classification.ids.includes(classification.preferredId)
+            ? classification.preferredId
+            : currentId || classification.ids.find(id => section?.items.some(choice => choice.id === id));
+        return { section, choiceId };
+    });
+    if (assignments.some(({ section, choiceId }) => !section || !choiceId)) {
+        alert(`${item.name} is missing a valid world type, timeline, or danger classification. Update it in the Content Editor.`);
+        return false;
+    }
+    assignments.forEach(({ section, choiceId }) => {
+        section.items.forEach(choice => selected.delete(choice.id));
+        selected.add(choiceId);
+    });
+    return true;
+}
+
+function toggle(id, preferredWorldTypeId = "") {
     let sec = data.sections.find(s => s.items.some(i => i.id === id)); if (!sec) return;
     let item = sec.items.find(i => i.id === id);
+    const selectedWorldIds = sec.id === "known-world" ? selectedKnownWorldIds() : [];
+    const isPrimaryKnownWorld = selectedWorldIds[0] === id;
+    if (sec.id === "known-world" && selected.has(id) && isPrimaryKnownWorld && preferredWorldTypeId
+        && preferredWorldTypeId !== selectedSingleChoiceId("world-type")) {
+        if (!selectKnownWorldClassifications(item, preferredWorldTypeId)) return;
+        clearUnavailableSelections();
+        save();
+        render();
+        return;
+    }
+    if (sec.id === "known-world" && !selected.has(id) && (!selectedWorldIds.length || !hasWorldMixAndMatch())
+        && !selectKnownWorldClassifications(item, preferredWorldTypeId)) return;
     if (!itemAvailable(sec, item)) return;
+    if (sec.id === "known-world" && hasWorldMixAndMatch() && !selected.has(id)
+        && selectedWorldIds.length >= worldMixWorldLimit()) return;
     if (sec.id === "patron-alignment" && selected.has(id)) return;
     if (selected.has(id)) {
         if (isCursedChoice(sec, item)) return;
@@ -1046,9 +1360,14 @@ function toggle(id) {
             return;
         }
         selected.delete(id);
+        if (item.repeatable) delete choiceQuantities[id];
         if (currentLifePermanentChoices.has(id)) {
             currentLifePermanentChoices.delete(id);
             permanentChoices.delete(id);
+        }
+        if (sec.id === "known-world" && hasWorldMixAndMatch() && isPrimaryKnownWorld) {
+            const nextPrimary = findChoice(selectedKnownWorldIds()[0]);
+            if (nextPrimary) selectKnownWorldClassifications(nextPrimary.item, "");
         }
         clearUnavailableSelections();
         save();
@@ -1056,13 +1375,14 @@ function toggle(id) {
         return;
     }
     if (choiceDisabledReason(sec, item)) return;
-    if (sec.mode === "single") {
+    if (sectionSelectionMode(sec) === "single") {
         if (sec.items.some(i => isCursedChoice(sec, i) && i.id !== id)) return;
         sec.items.forEach(i => i.id !== id && selected.delete(i.id));
     }
 
-    if (sec.mode === "single") sec.items.forEach(i => selected.delete(i.id));
+    if (sectionSelectionMode(sec) === "single") sec.items.forEach(i => selected.delete(i.id));
     selected.add(id);
+    if (item.repeatable) choiceQuantities[id] = Math.max(1, choiceQuantity(id));
     if (sec.id === "known-world") {
         openGroups.add("companions");
         openSections.add("world-companions");
@@ -1086,8 +1406,11 @@ function renderStats() {
     $("#stat-rule").textContent = `Final stats include selected physique multipliers, which stack multiplicatively. ${breaksStatLimits() ? "Broken Limits removes Constitution's allocation cap for other stats." : "Modified Constitution sets the allocation cap for every other stat at twice its value."} Reclaiming a point returns it to your pool; selling one returns 1 karma and permanently removes that point from your pool.`;
     const remaining = availableAttributePoints();
     $("#stat-points-remaining").textContent = `${remaining} attribute ${remaining === 1 ? "point" : "points"} available`;
-    $("#buy-stat-point").disabled = !settings.allowNegativeKarma && availableKarma() < 1;
-    $("#sell-stat-point").disabled = remaining < 1;
+    const transactionAmount = $("#stat-point-amount").valueAsNumber;
+    const validTransactionAmount = Number.isSafeInteger(transactionAmount) && transactionAmount > 0;
+    $("#buy-stat-point").disabled = !validTransactionAmount
+        || (!settings.allowNegativeKarma && availableKarma() < transactionAmount);
+    $("#sell-stat-point").disabled = !validTransactionAmount || remaining < transactionAmount;
     $("#stat-grid").innerHTML = data.stats.attributes.map(a => {
         const value = Number(stats[a.id]) || 0;
         const multiplier = statMultiplier(a.id);
@@ -1198,6 +1521,7 @@ function buildData() {
     return {
         data: nextData,
         selected: [...(nextState.selected || [])],
+        choiceQuantities: { ...(nextState.choiceQuantities || {}) },
         customCompanions: clone(nextState.customCompanions || []),
         points: nextState.points,
         stats: nextState.stats || {},
@@ -1219,7 +1543,16 @@ function exportJSON() {
     const blob = new Blob([JSON.stringify(buildData(), null, 2)], { type: "application/json" });
     download(blob, "karma-build.json");
 }
-function download(blob, name) { let a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href) }
+function download(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 function selectedChoices() {
     return data.sections.flatMap(section => section.items
         .filter(item => selected.has(item.id) && itemAvailable(section, item))
@@ -1259,14 +1592,17 @@ function renderSummary() {
             const partLabel = section.id.startsWith("appearance-")
                 ? `${escapeHTML(section.title.replace(/^Appearance:\s*/, ""))}: `
                 : "";
-            return `<li>${partLabel}<strong>${escapeHTML(item.name)}</strong> <span class="muted">(${escapeHTML(displayedCost(section, item))})</span>${showDescriptions ? `<p>${escapeHTML(item.description || "No description provided.")}</p>` : ""}</li>`;
+            const quantityLabel = item.repeatable && choiceQuantity(item.id) > 1 ? ` ×${choiceQuantity(item.id)}` : "";
+            return `<li>${partLabel}<strong>${escapeHTML(item.name)}${quantityLabel}</strong> <span class="muted">(${escapeHTML(displayedCost(section, item))})</span>${showDescriptions ? `<p>${escapeHTML(item.description || "No description provided.")}</p>` : ""}</li>`;
         }).join("")}</ul></section>`).join("")}${attributeEntries.length ? `<section class="summary-section"><h3>Attributes</h3><ul>${attributeEntries.join("")}</ul></section>` : ""}</div>`
         : attributeEntries.length
             ? `<div class="summary-sections"><section class="summary-section"><h3>Attributes</h3><ul>${attributeEntries.join("")}</ul></section></div>`
             : "<p>No choices selected yet.</p>";
 
     const separator = $("#separate-choice-rows").checked ? "\n" : ", ";
-    const titles = choices.map(({ item }) => item.name);
+    const titles = choices.map(({ item }) =>
+        `${item.name}${item.repeatable && choiceQuantity(item.id) > 1 ? ` ×${choiceQuantity(item.id)}` : ""}`
+    );
     titles.push(...customCompanions.map(companion => `Custom companion: ${companion.name}`));
     if (appearanceEthnicity.trim()) titles.unshift(`Ethnicity: ${appearanceEthnicity.trim()}`);
     const attributeIds = (data.stats?.attributes || []).map(attribute => {
@@ -1275,9 +1611,15 @@ function renderSummary() {
         return `stat:${attribute.id}=${allocated}`;
     });
     $("#choice-titles").value = titles.join(separator);
-    const choiceIdsWithModes = choices.flatMap(({ section, item }) => isPermanentEligible(section)
-        ? [item.id, `purchase-mode:${item.id}=${purchaseMode(item.id)}`]
-        : [item.id]);
+    const choiceIdsWithModes = choices.flatMap(({ section, item }) => {
+        const ids = isPermanentEligible(section)
+            ? [item.id, `purchase-mode:${item.id}=${purchaseMode(item.id)}`]
+            : [item.id];
+        if (item.repeatable && choiceQuantity(item.id) > 1) {
+            ids.push(`choice-quantity:${item.id}=${choiceQuantity(item.id)}`);
+        }
+        return ids;
+    });
     const startingStats = Number(data.stats?.starting) || 0;
     $("#choice-ids").value = [
         ...choiceIdsWithModes,
@@ -1295,7 +1637,7 @@ function renderPreviousLifeSummary(showDescriptions) {
         const section = build.data?.sections?.find(candidate => candidate.items?.some(item => item.id === id));
         const item = section?.items.find(candidate => candidate.id === id) || findChoice(id)?.item;
         if (!item) return null;
-        return { section, item };
+        return { section, item, quantity: Math.max(1, Number(build.choiceQuantities?.[id]) || 1) };
     }).filter(Boolean);
     const groups = new Map();
     entries.forEach(({ section, item }) => {
@@ -1304,21 +1646,21 @@ function renderPreviousLifeSummary(showDescriptions) {
         groups.get(title).push({ section: section || findChoice(item.id)?.section, item });
     });
     const content = groups.size
-        ? `<div class="summary-sections">${[...groups].map(([title, items]) => `<section class="summary-section"><h3>${escapeHTML(title)}</h3><ul>${items.map(({ section, item }) => {
+        ? `<div class="summary-sections">${[...groups].map(([title, items]) => `<section class="summary-section"><h3>${escapeHTML(title)}</h3><ul>${items.map(({ section, item, quantity }) => {
             const resolvedSection = section || findChoice(item.id)?.section;
             const purchaseEligible = resolvedSection && isPermanentEligible(resolvedSection);
             const mode = purchaseEligible
                 ? build.purchaseModes?.[item.id]
                 || (isPermanentDrawback(resolvedSection, item) ? "lifetime" : "permanent")
                 : "";
-            const originalCost = Number(item.cost) || 0;
+            const originalCost = (Number(item.cost) || 0) * (item.repeatable ? quantity : 1);
             const oldCost = mode === "permanent"
                 ? (isPermanentDrawback(resolvedSection, item) ? originalCost * 3 : originalCost)
                 : mode === "lifetime" && lifetimeDiscountEligible(resolvedSection, item)
                     ? originalCost / 2
                     : originalCost;
             return `<li>
-    <strong>${escapeHTML(item.name)}</strong>
+    <strong>${escapeHTML(item.name)}${item.repeatable && quantity > 1 ? ` ×${quantity}` : ""}</strong>
     <span class="muted">(${escapeHTML(costLabel(oldCost))}${mode ? ` · ${mode === "permanent" ? "Permanent" : "Lifetime"}` : ""})</span>
     ${purchaseEligible ? `
         <button type="button" class="purchase-option" data-prev-toggle-mode="${escapeHTML(item.id)}">
@@ -1335,14 +1677,21 @@ function renderPreviousLifeSummary(showDescriptions) {
         `stat:${attribute.id}=${Math.max(0, Number(oldStats[attribute.id]) || 0)}`
     );
     const previousSeparator = $("#separate-previous-life-rows").checked ? "\n" : ", ";
-    const oldIdsWithModes = entries.flatMap(({ section, item }) => {
+    const oldIdsWithModes = entries.flatMap(({ section, item, quantity }) => {
         const resolvedSection = section || findChoice(item.id)?.section;
-        if (!resolvedSection || !isPermanentEligible(resolvedSection)) return [item.id];
-        const mode = build.purchaseModes?.[item.id]
-            || (build.permanentChoices?.includes(item.id) ? "permanent" : "lifetime");
-        return [item.id, `purchase-mode:${item.id}=${mode}`];
+        const ids = !resolvedSection || !isPermanentEligible(resolvedSection)
+            ? [item.id]
+            : [
+                item.id,
+                `purchase-mode:${item.id}=${build.purchaseModes?.[item.id]
+                || (build.permanentChoices?.includes(item.id) ? "permanent" : "lifetime")}`
+            ];
+        if (item.repeatable && quantity > 1) ids.push(`choice-quantity:${item.id}=${quantity}`);
+        return ids;
     });
-    const oldTitles = entries.map(({ item }) => item.name);
+    const oldTitles = entries.map(({ item, quantity }) =>
+        `${item.name}${item.repeatable && quantity > 1 ? ` ×${quantity}` : ""}`
+    );
     if (build?.appearanceEthnicity) {
         oldTitles.unshift(`Ethnicity: ${build.appearanceEthnicity}`);
     }
@@ -1375,6 +1724,7 @@ function parseBuildText(text) {
     const requested = new Set();
     const importedStats = {};
     const importedModes = {};
+    const importedQuantities = {};
     let hasStats = false;
     let importedPoints = null;
     let importedStartingAttributePoints = null;
@@ -1389,6 +1739,7 @@ function parseBuildText(text) {
         const boughtToken = token.match(/^attribute-points-bought=(\d+)$/);
         const soldToken = token.match(/^attribute-points-sold=(\d+)$/);
         const modeToken = token.match(/^purchase-mode:([a-zA-Z0-9_-]+)=(lifetime|permanent)$/);
+        const quantityToken = token.match(/^choice-quantity:([a-zA-Z0-9_-]+)=(\d+)$/);
 
         if (statToken) {
             const [, id, value] = statToken;
@@ -1424,6 +1775,18 @@ function parseBuildText(text) {
             importedModes[modeToken[1]] = modeToken[2];
         } else if (token.startsWith("purchase-mode:")) {
             errors.push(`Invalid purchase mode: ${token}`);
+        } else if (quantityToken) {
+            const [, id, value] = quantityToken;
+            const choice = findChoice(id);
+            if (!Number.isSafeInteger(Number(value)) || Number(value) < 1) {
+                errors.push(`Invalid choice quantity: ${token}`);
+            } else if (!choice?.item.repeatable) {
+                errors.push(`Choice does not allow multiple purchases: ${id}`);
+            } else {
+                importedQuantities[id] = Number(value);
+            }
+        } else if (token.startsWith("choice-quantity:")) {
+            errors.push(`Invalid choice quantity: ${token}`);
         } else {
             requested.add(token);
         }
@@ -1436,11 +1799,15 @@ function parseBuildText(text) {
         if (!requested.has(id)) errors.push(`Purchase mode without choice ID: ${id}`);
         else if (!choice || !isPermanentEligible(choice.section)) errors.push(`Purchase mode is not valid for choice: ${id}`);
     });
+    Object.keys(importedQuantities).forEach(id => {
+        if (!requested.has(id)) errors.push(`Choice quantity without choice ID: ${id}`);
+    });
 
     return {
         requested,
         importedStats,
         importedModes,
+        importedQuantities,
         hasStats,
         importedPoints,
         importedStartingAttributePoints,
@@ -1454,6 +1821,7 @@ function importChoiceIds() {
     const text = $("#choice-import").value;
     if (!text.trim()) {
         selected.clear();
+        choiceQuantities = {};
         previousLifeChoices.clear();
         currentLifePermanentChoices.forEach(id => permanentChoices.delete(id));
         currentLifePermanentChoices.clear();
@@ -1474,6 +1842,7 @@ function importChoiceIds() {
         requested,
         importedStats,
         importedModes,
+        importedQuantities,
         hasStats,
         importedPoints,
         importedStartingAttributePoints,
@@ -1486,6 +1855,7 @@ function importChoiceIds() {
         return;
     }
     const previous = selected, previousStats = stats, previousModes = purchaseModes;
+    const previousQuantities = choiceQuantities;
     const previousPermanentChoices = new Set(permanentChoices);
     const previousCurrentLifePermanentChoices = new Set(currentLifePermanentChoices);
     const previousAttributePointsBought = attributePointsBought;
@@ -1493,6 +1863,10 @@ function importChoiceIds() {
     const previousStartingStats = data.stats?.starting;
     const previousAttributePointsSold = attributePointsSold;
     selected = requested;
+    choiceQuantities = Object.fromEntries([...requested].flatMap(id => {
+        const choice = findChoice(id);
+        return choice?.item.repeatable ? [[id, importedQuantities[id] || 1]] : [];
+    }));
     purchaseModes = Object.fromEntries([...requested].flatMap(id => {
         const choice = findChoice(id);
         return choice && isPermanentEligible(choice.section)
@@ -1532,7 +1906,8 @@ function importChoiceIds() {
     let reason = hasStats && !allocationsWithinStatLimits() ? "An attribute exceeds the limit set by Constitution." : "";
     for (const { section, item } of selectedChoices()) {
         if (reason) break;
-        const duplicate = section.mode === "single" && section.items.filter(choice => selected.has(choice.id)).length > 1;
+        const duplicate = sectionSelectionMode(section) === "single"
+            && section.items.filter(choice => selected.has(choice.id)).length > 1;
         if (duplicate) {
             reason = `Choose only one option in "${section.title}".`;
             break;
@@ -1546,6 +1921,7 @@ function importChoiceIds() {
     if (selectedChoices().length !== requested.size && !reason) reason = "One or more choices are unavailable.";
     if (reason) {
         selected = previous;
+        choiceQuantities = previousQuantities;
         stats = previousStats;
         purchaseModes = previousModes;
         permanentChoices = previousPermanentChoices;
@@ -1637,6 +2013,9 @@ function syncPreviousLifeToNextLife(updatedBuild) {
     cursedIds.forEach(id => {
         const choice = findChoice(id);
         if (choice?.section.mode !== "single") selected.delete(id);
+        if (choice?.item.repeatable) {
+            choiceQuantities[id] = Math.max(1, Number(updatedBuild.choiceQuantities?.[id]) || 1);
+        }
         currentLifePermanentChoices.delete(id);
         permanentChoices.delete(id);
         cursedChoices.add(id);
@@ -1754,6 +2133,7 @@ function importPreviousLife(file) {
     reader.readAsText(file);
 }
 function importFile(file) {
+    const status = $("#build-file-import-status");
     const reader = new FileReader();
     reader.onload = () => {
         try {
@@ -1771,6 +2151,10 @@ function importFile(file) {
                 attributePointsBought = Number(obj.attributePointsBought) || 0;
                 attributePointsSold = Number(obj.attributePointsSold) || 0;
                 appearanceEthnicity = String(obj.appearanceEthnicity || "");
+                choiceQuantities = Object.fromEntries(Object.entries(obj.choiceQuantities || {}).filter(([id, quantity]) => {
+                    const choice = findChoice(id);
+                    return choice?.item.repeatable && Number.isSafeInteger(Number(quantity)) && Number(quantity) >= 1;
+                }).map(([id, quantity]) => [id, Number(quantity)]));
                 customCompanions = Array.isArray(obj.customCompanions)
                     ? obj.customCompanions.filter(companion => companion && typeof companion.name === "string")
                         .map(companion => ({
@@ -1807,6 +2191,7 @@ function importFile(file) {
                     DEFAULT, migratePatronSections(obj), null
                 )));
                 selected.clear();
+                choiceQuantities = {};
                 appearanceEthnicity = "";
                 purchaseModes = {};
                 permanentChoices.clear();
@@ -1820,15 +2205,45 @@ function importFile(file) {
             clearUnavailableSelections();
             save();
             render();
-            alert("Import complete.");
+            status.textContent = "Build imported.";
         } catch (error) {
-            alert("Could not import this file: " + error.message);
+            status.textContent = "Could not import this build: " + error.message;
         }
+    };
+    reader.onerror = () => {
+        status.textContent = `Could not read this build: ${reader.error?.message || "unknown file error"}`;
     };
     reader.readAsText(file);
 }
 document.addEventListener("click", e => {
     const lifeToggle = e.target.closest("#toggle-active-life");
+    if (e.target.closest("[data-toggle-known-world-picker]")) {
+        knownWorldPickerOpen = !knownWorldPickerOpen;
+        render();
+        return;
+    }
+    const quantityControl = e.target.closest("[data-choice-quantity]");
+    if (quantityControl) {
+        const id = quantityControl.dataset.choiceQuantity;
+        const choice = findChoice(id);
+        if (!choice?.item.repeatable || !selected.has(id)) return;
+        choiceQuantities[id] = Math.max(1, choiceQuantity(id) + Number(quantityControl.dataset.quantityDelta));
+        clearUnavailableSelections();
+        save();
+        render();
+        return;
+    }
+    const worldTypeFilter = e.target.closest("[data-known-world-type]");
+    if (worldTypeFilter) {
+        knownWorldTypeFilter = worldTypeFilter.dataset.knownWorldType;
+        render();
+        return;
+    }
+    const knownWorldChoice = e.target.closest("[data-pick-known-world]");
+    if (knownWorldChoice) {
+        toggle(knownWorldChoice.dataset.pickKnownWorld, knownWorldTypeFilter);
+        return;
+    }
     if (e.target.closest("#add-custom-companion")) {
         const name = $("#custom-comp-name")?.value.trim();
         const type = $("#custom-comp-type")?.value || "Comrade";
@@ -1845,6 +2260,12 @@ document.addEventListener("click", e => {
         customCompanions.push({ name, type, cost, description });
         save();
         render();
+        return;
+    }
+
+    const ownedCompanion = e.target.closest("[data-owned-companion]");
+    if (ownedCompanion) {
+        toggle(ownedCompanion.dataset.ownedCompanion);
         return;
     }
 
@@ -1878,8 +2299,10 @@ document.addEventListener("click", e => {
     }
 
     if (e.target.closest("#buy-stat-point")) {
-        if (!settings.allowNegativeKarma && availableKarma() < 1) return;
-        attributePointsBought += 1;
+        const amount = $("#stat-point-amount").valueAsNumber;
+        if (!Number.isSafeInteger(amount) || amount < 1) return;
+        if (!settings.allowNegativeKarma && availableKarma() < amount) return;
+        attributePointsBought += amount;
         save();
         render();
         return;
@@ -1950,15 +2373,9 @@ document.addEventListener("click", e => {
         return;
     }
     if (e.target.closest("#sell-stat-point")) {
-        if (availableAttributePoints() < 1) return;
-        attributePointsSold += 1;
-        save();
-        render();
-        return;
-    }
-    if (e.target.closest("#buy-stat-point")) {
-        if (availableKarma() < 1) return;
-        attributePointsBought += 1;
+        const amount = $("#stat-point-amount").valueAsNumber;
+        if (!Number.isSafeInteger(amount) || amount < 1 || availableAttributePoints() < amount) return;
+        attributePointsSold += amount;
         save();
         render();
         return;
@@ -2027,6 +2444,7 @@ document.addEventListener("click", e => {
     if (e.target.id === "summary-modal") e.target.classList.remove("open");
     if (e.target.closest("#import-choices")) importChoiceIds();
     if (e.target.closest("#import-previous-life-text")) importPreviousLifeText();
+    if (e.target.closest("#download-build")) exportJSON();
     const copyButton = e.target.closest("[data-copy-output]");
     if (copyButton) {
         const output = document.getElementById(copyButton.dataset.copyOutput);
@@ -2043,7 +2461,6 @@ document.addEventListener("click", e => {
             status.textContent = "Select and copy the text manually.";
         }
     }
-    if (e.target.closest("#export")) exportJSON();
     if (e.target.closest("#edit-content")) location.href = "editor.html";
     if (e.target.closest("[data-open-previous-summary]")) {
         openSummary("previous-life");
@@ -2052,6 +2469,21 @@ document.addEventListener("click", e => {
 
 });
 document.addEventListener("change", e => {
+    const companionCostInput = e.target.closest("[data-companion-cost]");
+    if (companionCostInput) {
+        const choice = findChoice(companionCostInput.dataset.companionCost);
+        const cost = companionCostInput.valueAsNumber;
+        if (!choice || choice.item.id !== "someone-else") return;
+        if (!Number.isFinite(cost) || cost < 0) {
+            alert("Enter a non-negative karma cost for this companion.");
+            companionCostInput.value = String(Math.max(0, Number(choice.item.cost) || 0));
+            return;
+        }
+        choice.item.cost = cost;
+        save();
+        render();
+        return;
+    }
     if (e.target.matches(".stat-allocation-input")) {
         const id = e.target.dataset.stat;
         const attribute = data.stats.attributes.find(item => item.id === id);
@@ -2094,6 +2526,15 @@ document.addEventListener("keydown", e => {
 });
 document.addEventListener("input", e => {
     if (e.target.id === "search") render();
+    if (e.target.id === "stat-point-amount") renderStats();
+    if (e.target.id === "known-world-search") {
+        knownWorldSearch = e.target.value;
+        const cursorStart = e.target.selectionStart;
+        const cursorEnd = e.target.selectionEnd;
+        render();
+        $("#known-world-search")?.focus();
+        $("#known-world-search")?.setSelectionRange(cursorStart, cursorEnd);
+    }
     if (e.target.id === "appearance-ethnicity-input") {
         appearanceEthnicity = e.target.value;
         save();
@@ -2124,19 +2565,34 @@ document.addEventListener("change", e => {
     } else if (e.target.id === "setting-skip-reset-confirm") {
         settings.skipResetConfirm = e.target.checked;
         saveSettings();
+    } else if (e.target.id === "setting-skip-intro") {
+        settings.skipIntro = e.target.checked;
+        saveSettings();
+        if (settings.skipIntro) localStorage.setItem("karma-skip-intro", "1");
+        else localStorage.removeItem("karma-skip-intro");
+    } else if (e.target.id === "setting-background-music") {
+        settings.backgroundMusic = e.target.checked;
+        saveSettings();
+        syncBackgroundMusic();
     }
 });
-$("#import").addEventListener("change", e => { if (e.target.files[0]) importFile(e.target.files[0]); e.target.value = "" });
 document.addEventListener("change", e => {
     if (e.target.id !== "import-previous-life-file") return;
     if (e.target.files[0]) importPreviousLife(e.target.files[0]);
     e.target.value = "";
 });
-$("#save-build").addEventListener("click", () => {
-    save();
-    download(new Blob([JSON.stringify(buildData(), null, 2)], { type: "application/json" }), "karma-build.json");
+document.addEventListener("change", e => {
+    if (e.target.id !== "import-build-file") return;
+    if (e.target.files[0]) {
+        $("#build-file-import-status").textContent = "Importing build…";
+        importFile(e.target.files[0]);
+    }
+    e.target.value = "";
 });
 injectSettingsUI();
+if (!Object.keys(stats).length) {
+    stats = generateBirthStats();
+    save();
+}
 resetLifeState();
-save();
 render();

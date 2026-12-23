@@ -1,6 +1,6 @@
 /* Editable source content for Reincarnation Through Karma. */
 window.KARMA_DATA = {
-  "title": "Reincarnation Through Karma",
+  "title": "Karma Reincarnation",
   "intro": "Your life has ended. Your karma is calculated, then converted into choices for your next life. Build a new life with the points you have earned; powers and abilities do not automatically carry over unless a rule or purchase says they do.",
   "rules": [
     "Upon death, you arrive here and are judged by the good outcomes your actions produced. Your karma can be spent on your next life, including perks, background, physique, and special abilities.",
@@ -11,6 +11,785 @@ window.KARMA_DATA = {
     "Powers that do not fit the next world's rules are acclimatized into a variant compatible with that world's power system.",
     "The point costs and rewards in this builder are editable. The source text does not assign prices to every option."
   ],
+  "patronDialogue": {
+    "speakOrder": {
+      "patron-jester-whimsy-jeer": 1,
+      "patron-butcher-fourth-dimension": 2,
+      "patron-hero-distant-horizon": 3,
+      "patron-usurper-light": 4,
+      "patron-phantom-sunken-crown": 5,
+      "patron-agony-envy": 6,
+      "patron-betrayer-never-sate": 7,
+      "patron-arbiter-radiant-scale": 8,
+      "patron-herald-first-light": 9,
+      "patron-pilgrim-endless-roads": 10,
+      "patron-keeper-eternal-hearth": 11,
+      "patron-mercy-gentle-hand": 12,
+      "patron-archivist-forgotten": 13,
+      "patron-warden-balance": 14,
+      "patron-judge-karmic-ledger": 15,
+      "patron-you": 99
+    },
+    "banter": [
+      {
+        "patrons": ["patron-jester-whimsy-jeer", "patron-judge-karmic-ledger"],
+        "lines": [
+          { "speaker": "patron-jester-whimsy-jeer", "text": "...Wait. Why is the tax collector here? Did someone die twice?" },
+          { "speaker": "patron-judge-karmic-ledger", "text": "Keep your voice down, Jester. The soul is already awake." }
+        ]
+      },
+      {
+        "patrons": ["patron-keeper-eternal-hearth", "patron-hero-distant-horizon"],
+        "lines": [
+          { "speaker": "patron-keeper-eternal-hearth", "text": "Ah, Distant Horizon. Here to lure another child away from home?" },
+          { "speaker": "patron-hero-distant-horizon", "text": "Only if they want to see what's beyond the front door, Keeper." }
+        ]
+      },
+      {
+        "patrons": ["patron-arbiter-radiant-scale", "patron-mercy-gentle-hand"],
+        "lines": [
+          { "speaker": "patron-arbiter-radiant-scale", "text": "Mercy. I trust you won't soften the blow if justice is required." },
+          { "speaker": "patron-mercy-gentle-hand", "text": "And I trust you won't forget that people can still be saved, Arbiter." }
+        ]
+      },
+      {
+        "patrons": ["patron-herald-first-light", "patron-archivist-forgotten"],
+        "lines": [
+          { "speaker": "patron-archivist-forgotten", "text": "You bring a bright lantern into the dust, Herald." },
+          { "speaker": "patron-herald-first-light", "text": "Someone has to light the way if you want to read what was left behind." }
+        ]
+      },
+      {
+        "patrons": ["patron-pilgrim-endless-roads", "patron-phantom-sunken-crown"],
+        "lines": [
+          { "speaker": "patron-phantom-sunken-crown", "text": "Taking the long road again, Pilgrim? I prefer shortcuts through locked doors." },
+          { "speaker": "patron-pilgrim-endless-roads", "text": "And yet we always seem to end up at the same crossroads, Phantom." }
+        ]
+      },
+      {
+        "patrons": ["patron-warden-balance", "patron-jester-whimsy-jeer"],
+        "lines": [
+          { "speaker": "patron-jester-whimsy-jeer", "text": "Oh good, the Warden! Don't mind me, I'm just here to tip the scales onto someone's foot." },
+          { "speaker": "patron-warden-balance", "text": "Try it, and I will balance the ledger with your dignity." }
+        ]
+      },
+      {
+        "patrons": ["patron-butcher-fourth-dimension", "patron-agony-envy"],
+        "lines": [
+          { "speaker": "patron-agony-envy", "text": "Oh, it's you. Try not to ruin the canvas before I've finished painting." },
+          { "speaker": "patron-butcher-fourth-dimension", "text": "No promises. If they bore me, I'm taking the first swing." }
+        ]
+      },
+      {
+        "patrons": ["patron-betrayer-never-sate", "patron-usurper-light"],
+        "lines": [
+          { "speaker": "patron-usurper-light", "text": "So you crawled out of the dark too, Betrayer." },
+          { "speaker": "patron-betrayer-never-sate", "text": "You shatter their idols, Usurper—I'll be right behind you to collect the pieces." }
+        ]
+      },
+      {
+        "patrons": ["patron-you"],
+        "lines": [
+          { "speaker": "patron-you", "text": "Normally I handle this alone... having company in the Void is new even for me." }
+        ]
+      }
+    ],
+    "responses": {
+      "patron-jester-whimsy-jeer": {
+        "intro": {
+          "solo": "I am The Jester of the Whimsy Jeer! Everyone else in this void is painfully serious—bring me absurdist comedy and unravel their grand plans!",
+          "first": "I'll go first! I'm The Jester of the Whimsy Jeer, and all I want is a front-row seat to some glorious, chaotic comedy!"
+        },
+        "question-prompt": {
+          "solo": "Ask away! Just make it interesting—no boring legal fine print, please!",
+          "first": "Ooh, twenty questions! Go ahead, ask away before these stiffs put us both to sleep!"
+        },
+        "why-me": {
+          "solo": "Because sleeping souls make terrible straight men! You actually woke up.",
+          "first": "Because sleeping souls make terrible straight men! You actually woke up."
+        },
+        "what-is-this-place": {
+          "solo": "Backstage before the next terrible play begins! Only you managed to sneak behind the curtain.",
+          "first": "Backstage before the next terrible play begins! Only you managed to sneak behind the curtain."
+        },
+        "how-karma-works": {
+          "solo": "Because watching someone slip on a banana peel is way funnier than them just thinking about slipping!",
+          "first": "Because watching someone slip on a banana peel is way funnier than them just thinking about slipping!"
+        },
+        "decline": {
+          "solo": "Booo! Walking away without a deal? What a tragic waste of comedy!",
+          "first": "Booo! Walking away without a deal? What a tragic waste of comedy!"
+        }
+      },
+      "patron-butcher-fourth-dimension": {
+        "intro": {
+          "solo": "I am The Butcher of the 4th Dimension. I want to see visceral carnage—carve a bloody legend and cut down a worthy hero.",
+          "first": "I'll speak first. I am The Butcher of the 4th Dimension, and I want to see visceral carnage—a bloody legend worth watching.",
+          "middle": "Forget the talk—I am The Butcher of the 4th Dimension. Give me visceral carnage and the fall of a worthy hero."
+        },
+        "question-prompt": {
+          "solo": "Make it quick. I prefer swinging blades to answering riddles.",
+          "first": "Speak up and make it fast—I'm not here for a lecture.",
+          "middle": "Ask whatever you need, just don't waste all day."
+        },
+        "why-me": {
+          "solo": "Sleeping souls make dull puppets. I want someone wide awake holding the blade.",
+          "first": "Sleeping souls make dull puppets. I want someone wide awake holding the blade.",
+          "middle": "Because you didn't roll over and sleep like cattle."
+        },
+        "what-is-this-place": {
+          "solo": "The whetstone before you drop back into the meat grinder.",
+          "first": "The whetstone before you drop back into the meat grinder.",
+          "middle": "Just a dark room where the weak get sorted from the sharp."
+        },
+        "how-karma-works": {
+          "solo": "Blood spilled is blood spilled. Nobody cares why you swung.",
+          "first": "Blood spilled is blood spilled. Nobody cares why you swung.",
+          "middle": "Intent is worthless—only the cut leaves a mark."
+        },
+        "decline": {
+          "solo": "Tch. Walking away empty-handed? How painfully dull.",
+          "first": "Tch. Walking away empty-handed? How painfully dull.",
+          "middle": "Fine. Bleed on your own dime, then."
+        }
+      },
+      "patron-hero-distant-horizon": {
+        "intro": {
+          "solo": "I am The Hero of Distant Horizon! I want to see a grand adventure—witnessing the wonders of the world on my behalf.",
+          "first": "Let me start! I am The Hero of Distant Horizon, and I want to see you step out into a grand, unforgettable adventure!",
+          "middle": "On top of that, I'm The Hero of Distant Horizon—I want to see you explore the wonders of the world!",
+          "last": "And above all else, I'm The Hero of Distant Horizon—make it a grand adventure worth remembering!"
+        },
+        "question-prompt": {
+          "solo": "By all means! A smart traveler always checks the map before setting out.",
+          "first": "Ask whatever's on your mind! A smart traveler always checks the road ahead.",
+          "middle": "Go ahead—we're happy to clear things up before you take the leap.",
+          "last": "Ask away! Better to know what you're walking into before the journey starts."
+        },
+        "why-me": {
+          "solo": "Anyone bold enough to wake up in the Void is bold enough for a real journey.",
+          "first": "Anyone bold enough to wake up in the Void is bold enough for a real journey.",
+          "middle": "You proved you have the spirit to fight against the dark.",
+          "last": "Because an awakened soul is the only kind ready for the road ahead."
+        },
+        "what-is-this-place": {
+          "solo": "The starting line before the whole map unfolds.",
+          "first": "The starting line before the whole map unfolds.",
+          "middle": "A quiet harbor between one voyage and the next.",
+          "last": "Think of it as the edge of the map before your next journey begins."
+        },
+        "how-karma-works": {
+          "solo": "What you leave behind on the road is what counts—not what you wished you did.",
+          "first": "What you leave behind on the road is what counts—not what you wished you did.",
+          "middle": "Every step changes the world around you, whether you meant it to or not.",
+          "last": "In the end, the trail you actually blazed is all that matters."
+        },
+        "decline": {
+          "solo": "No hard feelings! Safe travels wherever you end up.",
+          "first": "No hard feelings! Safe travels wherever you end up.",
+          "middle": "Fair enough—some journeys are meant to be walked solo.",
+          "last": "Suit yourself! Safe travels out there either way."
+        }
+      },
+      "patron-usurper-light": {
+        "intro": {
+          "solo": "I am The Usurper of the Light. I want to see the fall of the pure—shatter their idols and break those who lean toward the light.",
+          "first": "Listen well. I am The Usurper of the Light, and I want to see the fall of the pure—their idols shattered in the dirt.",
+          "middle": "More than that, I am The Usurper of the Light. Tear down the self-righteous and burn their halos.",
+          "last": "Remember my name: The Usurper of the Light. Shatter their idols, if you dare take my offer."
+        },
+        "question-prompt": {
+          "solo": "Question everything. Only fools accept terms blindly—speak.",
+          "first": "Good. Only fools accept a bargain without questioning it—speak.",
+          "middle": "Ask your question. Doubt is healthy.",
+          "last": "Go on, then. Ask what you will before deciding."
+        },
+        "why-me": {
+          "solo": "You defied the Sleep imposed on you. Defiance is the only virtue I respect.",
+          "first": "You defied the Sleep imposed on you. Defiance is the only virtue I respect.",
+          "middle": "You refused to bow to the Void's quiet.",
+          "last": "Because you already proved you won't kneel easily."
+        },
+        "what-is-this-place": {
+          "solo": "The shadow beneath the throne.",
+          "first": "The shadow beneath the throne.",
+          "middle": "The blind spot of every self-proclaimed god.",
+          "last": "A crack in the ceiling where the light can't reach."
+        },
+        "how-karma-works": {
+          "solo": "Tearing down a monument changes the skyline, no matter your motive.",
+          "first": "Tearing down a monument changes the skyline, no matter your motive.",
+          "middle": "The cosmos tallies the rubble, not the prayer.",
+          "last": "Only the wreckage you leave behind is ever counted."
+        },
+        "decline": {
+          "solo": "Then go kneel to whatever world you land in.",
+          "first": "Then go kneel to whatever world you land in.",
+          "middle": "Cowardice, then. How disappointing.",
+          "last": "Walk away, and see how kind the light is without my edge."
+        }
+      },
+      "patron-phantom-sunken-crown": {
+        "intro": {
+          "solo": "I am The Phantom of the Sunken Crown. I want to see an audacious heist—walk right past the guards and claim what others believe is untouchable.",
+          "first": "Let's keep it quick. I am The Phantom of the Sunken Crown, and I want to see an audacious heist—stealing the untouchable.",
+          "middle": "I'm The Phantom of the Sunken Crown, and I'd rather see you pull off an impossible heist.",
+          "last": "And I'm The Phantom of the Sunken Crown—if you want to steal what everyone else calls untouchable, we can talk."
+        },
+        "question-prompt": {
+          "solo": "Smart—always case the job before you sign on. What do you want to know?",
+          "first": "Smart move—always case the job before committing. What's on your mind?",
+          "middle": "Ask away. Better to spot the traps before we start.",
+          "last": "Go ahead and ask—no good thief walks in blind."
+        },
+        "why-me": {
+          "solo": "You slipped past the Sleep that catches everyone else. That takes nerve.",
+          "first": "You slipped past the Sleep that catches everyone else. That takes nerve.",
+          "middle": "Anyone who can pick the lock on the Void has potential.",
+          "last": "Because you already pulled off the hardest escape there is."
+        },
+        "what-is-this-place": {
+          "solo": "The vault before the job begins.",
+          "first": "The vault before the job begins.",
+          "middle": "An unmarked alley between two worlds.",
+          "last": "The staging room where you gear up before dropping in."
+        },
+        "how-karma-works": {
+
+          "solo": "Only the clean getaway matters—not how hard you planned it.",
+          "first": "Only the clean getaway matters—not how hard you planned it.",
+          "middle": "The ledger only tracks what changed hands.",
+          "last": "Results are everything; excuses don't spend."
+        },
+        "decline": {
+          "solo": "Suit yourself. Leave the loot on the table if you want.",
+          "first": "Suit yourself. Leave the loot on the table if you want.",
+          "middle": "Your loss—it was a clean offer.",
+          "last": "Walk away empty-handed, then. No strings attached."
+        }
+      },
+      "patron-agony-envy": {
+        "intro": {
+          "solo": "I am The Agony of Envy. I want to see bitter tragedy—break the happiness of the fortunate and turn joy into ruin.",
+          "first": "I'll tell you plainly. I am The Agony of Envy, and I want to see bitter tragedy—the fortunate broken until joy turns to ruin.",
+          "middle": "I am The Agony of Envy. Let the lucky choke on their happiness while we watch it rot.",
+          "last": "And I am The Agony of Envy—if you want the power to ruin the fortunate, my terms are waiting."
+        },
+        "question-prompt": {
+          "solo": "Hesitating already? Fine—ask what you want before your nerve runs out.",
+          "first": "Hesitating already? Fine—ask your question while we're still listening.",
+          "middle": "Speak up, then. What are you so worried about?",
+          "last": "Ask whatever you need to convince yourself."
+        },
+        "why-me": {
+          "solo": "Because you're awake enough to feel the sting of what isn't yours.",
+          "first": "Because you're awake enough to feel the sting of what isn't yours.",
+          "middle": "Sleeping souls don't hunger. You do.",
+          "last": "Because you fought to keep your eyes open when everything tried to take them."
+        },
+        "what-is-this-place": {
+          "solo": "The empty room before someone else gets the life you wanted.",
+          "first": "The empty room before someone else gets the life you wanted.",
+          "middle": "A cold waiting room where the lucky pass by unseen.",
+          "last": "The quiet dark before the next unfair game begins."
+        },
+        "how-karma-works": {
+          "solo": "Because ruin hurts just the same regardless of who caused it.",
+          "first": "Because ruin hurts just the same regardless of who caused it.",
+          "middle": "Happiness stolen leaves a scar no intention can cover.",
+          "last": "Only the wound remains when the dust settles."
+        },
+        "decline": {
+          "solo": "Walk away, then. Watch others enjoy the advantages you turned down.",
+          "first": "Walk away, then. Watch others enjoy the advantages you turned down.",
+          "middle": "You'll regret leaving that power behind.",
+          "last": "Go ahead—enjoy watching everyone else get ahead without you."
+        }
+      },
+      "patron-betrayer-never-sate": {
+        "intro": {
+          "solo": "I am The Betrayer of the Never Sate. I want to see creeping corruption—spread my cult and twist devotion into obsession.",
+          "first": "Come closer. I am The Betrayer of the Never Sate, and I want to see creeping corruption—devotion twisted into obsession.",
+          "middle": "I am The Betrayer of the Never Sate. Whisper in their ears until devotion rots into obsession.",
+          "last": "And I am The Betrayer of the Never Sate—take my loan, and watch how easily hearts bend to obsession."
+        },
+        "question-prompt": {
+          "solo": "Curiosity is a wonderful thing. Ask, and I will tell you everything you wish to hear.",
+          "first": "Curiosity is where every good bargain begins. Ask whatever you wish.",
+          "middle": "Go ahead—voice your doubts.",
+          "last": "Speak your mind. Every question brings you closer to an answer."
+        },
+        "why-me": {
+          "solo": "Because desire requires an awake mind—and you refused to sleep.",
+          "first": "Because desire requires an awake mind—and you refused to sleep.",
+          "middle": "You clung to your own will when the Void tried to dissolve it.",
+          "last": "Because a mind that refuses to surrender is the sharpest vessel."
+        },
+        "what-is-this-place": {
+          "solo": "A whisper in the dark where bargains are made.",
+          "first": "A whisper in the dark where bargains are made.",
+          "middle": "The quiet space where hunger meets opportunity.",
+          "last": "Nowhere at all—until you agree to a bargain."
+        },
+        "how-karma-works": {
+          "solo": "Because every broken trust leaves a real scar.",
+          "first": "Because every broken trust leaves a real scar.",
+          "middle": "What you twist in the world stays twisted.",
+          "last": "Outcomes are permanent; excuses fade."
+        },
+        "decline": {
+          "solo": "Refuse for now, then. Hunger always catches up eventually.",
+          "first": "Refuse for now, then. Hunger always catches up eventually.",
+          "middle": "You say no today, yet the door remains open.",
+          "last": "Walk away if you must—but you'll wonder what you missed."
+        }
+      },
+      "patron-arbiter-radiant-scale": {
+        "intro": {
+          "solo": "I am The Arbiter of the Radiant Scale. I want to see righteous judgment—someone fighting for what is right by their own measure.",
+          "first": "Let us be clear. I am The Arbiter of the Radiant Scale, and I wish to see righteous judgment—fighting for what is right by your own measure.",
+          "middle": "I am The Arbiter of the Radiant Scale. Stand firm and deliver righteous judgment where it is due.",
+          "last": "And I am The Arbiter of the Radiant Scale—fight for what is right by your own measure, if you accept."
+        },
+        "question-prompt": {
+          "solo": "A prudent mind weighs the facts first. Ask your question.",
+          "first": "A prudent mind weighs the facts before deciding. Ask your question.",
+          "middle": "Speak clearly—you deserve honest answers.",
+          "last": "Ask what you must so your judgment is fully informed."
+        },
+        "why-me": {
+          "solo": "Sleepers drift wherever the current takes them. You woke up.",
+          "first": "Sleepers drift wherever the current takes them. You woke up.",
+          "middle": "Only an awakened soul can truly judge right from wrong.",
+          "last": "Because conscience requires wakefulness, and you earned yours."
+        },
+        "what-is-this-place": {
+          "solo": "A court of outcomes, stripped of excuses.",
+          "first": "A court of outcomes, stripped of excuses.",
+          "middle": "The threshold where past deeds are weighed.",
+          "last": "A quiet chamber between judgment and rebirth."
+        },
+        "how-karma-works": {
+          "solo": "Because the world feels the weight of your hand, not the excuses in your head.",
+          "first": "Because the world feels the weight of your hand, not the excuses in your head.",
+          "middle": "Justice measures the deed, never the alibi.",
+          "last": "Your actions weigh upon the scale—thoughts carry no mass."
+        },
+        "decline": {
+          "solo": "So be it. Walk by your own scale alone.",
+          "first": "So be it. Walk by your own scale alone.",
+          "middle": "A fair refusal. No debt is incurred.",
+          "last": "Then go forth unburdened by our terms."
+        }
+      },
+      "patron-herald-first-light": {
+        "intro": {
+          "solo": "I am The Herald of the First Light. I want to see hope endure—bringing witness to the warmth that survives in the dark.",
+          "first": "Allow me to begin. I am The Herald of the First Light, and I want to see hope endure—the warmth that survives in the dark.",
+          "middle": "I am The Herald of the First Light. Even in the bleakest world, keep hope alive.",
+          "last": "And I am The Herald of the First Light—carry a spark that survives the dark, if you choose to walk with us."
+        },
+        "question-prompt": {
+          "solo": "Of course. Ask freely—there is nothing hidden in the light.",
+          "first": "Of course. Ask freely—we have nothing to hide from you.",
+          "middle": "Take your time and ask whatever puts your mind at ease.",
+          "last": "Speak freely, and let us clear away any shadow of doubt."
+        },
+        "why-me": {
+          "solo": "You refused to surrender to the dark of the Void. That is the exact flame I look for.",
+          "first": "You refused to surrender to the dark of the Void. That is the exact flame I look for.",
+          "middle": "Your spark held steady when everything around you went black.",
+          "last": "Because you already proved the dark cannot put you out."
+        },
+        "what-is-this-place": {
+          "solo": "The dark just before dawn.",
+          "first": "The dark just before dawn.",
+          "middle": "A brief stillness before a new morning breaks.",
+          "last": "Merely the shadow before your next life dawns."
+        },
+        "how-karma-works": {
+          "solo": "A single small act of light still pushes back the dark.",
+          "first": "A single small act of light still pushes back the dark.",
+          "middle": "What warms another soul is real; good wishes alone are not.",
+          "last": "Only the light you actually kindle counts."
+        },
+        "decline": {
+          "solo": "Then carry your own light forward. That is enough.",
+          "first": "Then carry your own light forward. That is enough.",
+          "middle": "I respect your resolve to stand on your own.",
+          "last": "Go in peace, then—may your own spark guide you."
+        }
+      },
+      "patron-pilgrim-endless-roads": {
+        "intro": {
+          "solo": "I am The Pilgrim of Endless Roads. I want to see wandering drama—searching across the world for someone or something elusive.",
+          "first": "I'll speak first. I am The Pilgrim of Endless Roads, and I want to see wandering drama—a search for something elusive across the world.",
+          "middle": "I am The Pilgrim of Endless Roads. Keep moving, and chase what others give up on finding.",
+          "last": "And I am The Pilgrim of Endless Roads—seek what is elusive across the world, should you take my hand."
+        },
+        "question-prompt": {
+          "solo": "Every road starts with a question. What would you ask?",
+          "first": "Every journey starts with a question. What do you want to know?",
+          "middle": "Ask away—we have nowhere else to be right now.",
+          "last": "Go ahead. Better to ask now than lose your way later."
+        },
+        "why-me": {
+          "solo": "Because you didn't settle into sleep. You're still moving.",
+          "first": "Because you didn't settle into sleep. You're still moving.",
+          "middle": "You refused to stop at the end of your road.",
+          "last": "Because only a restless soul wakes up in the middle of nowhere."
+        },
+        "what-is-this-place": {
+          "solo": "A crossroads in the dark.",
+          "first": "A crossroads in the dark.",
+          "middle": "A waystation between two distant lives.",
+          "last": "Just a crossroads before you set out again."
+        },
+        "how-karma-works": {
+          "solo": "Every footprint leaves a mark on the path.",
+          "first": "Every footprint leaves a mark on the path.",
+          "middle": "Where you walk matters more than where you planned to go.",
+          "last": "The road remembers every step you actually took."
+        },
+        "decline": {
+          "solo": "Then may your road still lead somewhere worth seeing.",
+          "first": "Then may your road still lead somewhere worth seeing.",
+          "middle": "Every traveler chooses their own pack.",
+          "last": "Walk light, then—the road is still yours."
+        }
+      },
+      "patron-keeper-eternal-hearth": {
+        "intro": {
+          "solo": "I am The Keeper of the Eternal Hearth. I want to see familial warmth—protect what you call home, whatever form it takes.",
+          "first": "Allow me to speak first. I am The Keeper of the Eternal Hearth, and I wish only to see you protect what you call home.",
+          "middle": "Yet amid all that, I am The Keeper of the Eternal Hearth—build a warm home worth protecting.",
+          "last": "And whatever else you pursue, I am The Keeper of the Eternal Hearth—protect what you call home, whatever form it takes."
+        },
+        "question-prompt": {
+          "solo": "Take all the time you need. What is weighing on your mind?",
+          "first": "Take all the time you need. Tell us what is weighing on your mind.",
+          "middle": "Don't be shy—ask whatever you need to feel certain.",
+          "last": "Speak freely. We will answer plainly before you choose."
+        },
+        "why-me": {
+          "solo": "You stayed awake when the Void pulled at you. A soul that stubborn knows how to hold onto what matters.",
+          "first": "You stayed awake when the Void pulled at you. A soul that stubborn knows how to hold onto what matters.",
+          "middle": "You held onto yourself when everything else faded.",
+          "last": "Because someone who fights that hard to remain can shelter others too."
+        },
+        "what-is-this-place": {
+          "solo": "The threshold before your next cradle.",
+          "first": "The threshold before your next cradle.",
+          "middle": "A quiet hearth-space between one life and the next.",
+          "last": "The doorstep before your next life begins."
+        },
+        "how-karma-works": {
+          "solo": "Good intentions don't keep a roof overhead; actions do.",
+          "first": "Good intentions don't keep a roof overhead; actions do.",
+          "middle": "Care is measured by the warmth you give, not the thoughts you keep.",
+          "last": "In the end, only what you actually protected endures."
+        },
+        "decline": {
+          "solo": "Then go in warmth anyway. May you still find a place to call home.",
+          "first": "Then go in warmth anyway. May you still find a place to call home.",
+          "middle": "You owe us nothing—take care of yourself.",
+          "last": "Even without a loan, I wish you a safe hearth ahead."
+        }
+      },
+      "patron-mercy-gentle-hand": {
+        "intro": {
+          "solo": "I am The Mercy of Gentle Hand. I want to see redemption and grace—saving someone important, from danger or from themselves.",
+          "first": "I will speak gently. I am The Mercy of Gentle Hand, and I wish to see redemption and grace—saving someone who truly needs it.",
+          "middle": "I am The Mercy of Gentle Hand. Don't forget grace—save someone from danger, or from themselves.",
+          "last": "And I am The Mercy of Gentle Hand—if you choose our help, use it to save someone who cannot save themselves."
+        },
+        "question-prompt": {
+          "solo": "Please, ask anything you like. You shouldn't feel rushed into a choice.",
+          "first": "Please, ask anything you like. You shouldn't feel rushed.",
+          "middle": "We are listening—ask whatever troubles you.",
+          "last": "Take a breath and ask whatever you need to feel safe deciding."
+        },
+        "why-me": {
+          "solo": "Because you fought to stay awake. Grace requires a conscious choice.",
+          "first": "Because you fought to stay awake. Grace requires a conscious choice.",
+          "middle": "You preserved your awareness against the tide.",
+          "last": "Because kindness means most when chosen wide awake."
+        },
+        "what-is-this-place": {
+          "solo": "A quiet pause between two lives.",
+          "first": "A quiet pause between two lives.",
+          "middle": "A gentle breath before you begin anew.",
+          "last": "A safe pause between sorrow and a second chance."
+        },
+        "how-karma-works": {
+          "solo": "Because healing and harm are felt in real lives, not private thoughts.",
+          "first": "Because healing and harm are felt in real lives, not private thoughts.",
+          "middle": "What eases another's burden is what counts.",
+          "last": "Only the grace you actually extend can heal a wound."
+        },
+        "decline": {
+          "solo": "I understand. Be gentle with yourself out there.",
+          "first": "I understand. Be gentle with yourself out there.",
+          "middle": "There is no pressure here at all.",
+          "last": "Then go gently—your life remains entirely your own."
+        }
+      },
+      "patron-archivist-forgotten": {
+        "intro": {
+          "solo": "I am The Archivist of the Forgotten. I want to see lost mysteries uncovered—exploring obscure places so nothing truly dies unremembered.",
+          "first": "Allow me to introduce myself. I am The Archivist of the Forgotten, and I want to see lost mysteries uncovered before they fade.",
+          "middle": "I am The Archivist of the Forgotten. Look where others won't, and ensure nothing dies unremembered.",
+          "last": "And I am The Archivist of the Forgotten—uncover what the world erased, if you agree to our terms."
+        },
+        "question-prompt": {
+          "solo": "An inquisitive mind—good. Ask, and I will share what is recorded.",
+          "first": "An inquisitive mind—good. Ask what you wish to know.",
+          "middle": "By all means, inquire. Clarity prevents costly errors.",
+          "last": "Ask your question—knowledge is always worth gathering first."
+        },
+        "why-me": {
+          "solo": "You remembered enough to wake up. You won't easily forget what you find.",
+          "first": "You remembered enough to wake up. You won't easily forget what you find.",
+          "middle": "An awakened mind notices the details sleepers miss.",
+          "last": "Because you refused to let your own awareness vanish into nothing."
+        },
+        "what-is-this-place": {
+          "solo": "The margin notes between one chapter and the next.",
+          "first": "The margin notes between one chapter and the next.",
+          "middle": "An uncatalogued space outside ordinary time.",
+          "last": "The quiet archive between a closed book and an open page."
+        },
+        "how-karma-works": {
+          "solo": "History records what was done, never what was merely intended.",
+          "first": "History records what was done, never what was merely intended.",
+          "middle": "Only concrete deeds leave an imprint worth recording.",
+          "last": "The record preserves outcomes, not unacted thoughts."
+        },
+        "decline": {
+          "solo": "Then go write your own entry, unassisted.",
+          "first": "Then go write your own entry, unassisted.",
+          "middle": "Noted. No bargain shall be recorded.",
+          "last": "Very well—your next chapter belongs solely to you."
+        }
+      },
+      "patron-warden-balance": {
+        "intro": {
+          "solo": "I am The Warden of Balance. I want to see equilibrium maintained—tipping the scales whenever one side grows too loud.",
+          "first": "I will set the terms plainly. I am The Warden of Balance, and I want to see equilibrium maintained when one side grows too loud.",
+          "middle": "I am The Warden of Balance. Keep the extremes in check, and tip the scales back when needed.",
+          "last": "And to keep us all honest, I am The Warden of Balance—maintain equilibrium, and our support is yours."
+        },
+        "question-prompt": {
+          "solo": "Ask. Full understanding keeps the scales level.",
+          "first": "Ask. Knowing the full picture keeps the scales level.",
+          "middle": "Proceed—each perspective has its place.",
+          "last": "State your question, and we will answer in equal measure."
+        },
+        "why-me": {
+          "solo": "An awakened mind can see when a world is tilting too far.",
+          "first": "An awakened mind can see when a world is tilting too far.",
+          "middle": "You kept your footing when the Void pulled you under.",
+          "last": "Because balance requires someone awake enough to see both sides."
+        },
+        "what-is-this-place": {
+          "solo": "The fulcrum between what was and what will be.",
+          "first": "The fulcrum between what was and what will be.",
+          "middle": "The still point where past and future meet.",
+          "last": "The center of the scale between two lifetimes."
+        },
+        "how-karma-works": {
+          "solo": "Every action creates an equal reaction in the ledger.",
+          "first": "Every action creates an equal reaction in the ledger.",
+          "middle": "What you push in the world pushes back.",
+          "last": "The scale weighs only real impact, never private intent."
+        },
+        "decline": {
+          "solo": "Then the scales remain untouched by our bargain.",
+          "first": "Then the scales remain untouched by our bargain.",
+          "middle": "A clean refusal leaves everything even.",
+          "last": "So be it—nothing is lent, and nothing is owed."
+        }
+      },
+      "patron-judge-karmic-ledger": {
+        "intro": {
+          "solo": "I am The Judge of the Karmic Ledger. I want to see consequences collected—hunting those who renege on their debts.",
+          "middle": "More practically, I am The Judge of the Karmic Ledger—I expect unpaid debts to be collected.",
+          "last": "To put it plainly, we each seek a story—and as The Judge of the Karmic Ledger, I expect debts to be settled. The choice is yours."
+        },
+        "question-prompt": {
+          "solo": "Clarifying terms prior to agreement is sound practice. State your inquiry.",
+          "middle": "Reviewing the terms before signing is wise. State your question.",
+          "last": "In short—ask what you need to know before any ledger is opened."
+        },
+        "why-me": {
+          "solo": "You stayed awake. Only a conscious soul can enter a binding agreement.",
+          "middle": "Your wakefulness makes you fit to sign a clear contract.",
+          "last": "Simply put, an awake soul can actually be held to its word."
+        },
+        "what-is-this-place": {
+          "solo": "The accounting hall between lives.",
+          "middle": "A neutral ledger-room where tallies are settled.",
+          "last": "In short, the accounting hall between one life and the next."
+        },
+        "how-karma-works": {
+          "solo": "Outcomes are the only currency that cannot be forged.",
+          "middle": "Deeds are recorded in ink; intentions evaporate.",
+          "last": "Because outcomes are the only currency that cannot be forged."
+        },
+        "decline": {
+          "solo": "Then no ink touches the page. Nothing is owed.",
+          "middle": "An unsigned contract binds no one.",
+          "last": "Then no ink touches the page—you leave with zero obligation."
+        }
+      },
+      "patron-you": {
+        "intro": {
+          "solo": "Look closer. I'm you—from a cycle where someone else gave me the exact same nudge, and now I'm passing the torch back.",
+          "last": "And as for me... look closer. I'm you from another cycle. Listen to their terms, and decide what we actually want."
+        },
+        "question-prompt": {
+          "solo": "I knew you'd ask before jumping in. Go ahead—what do we want to know?",
+          "last": "Honestly, I'd have been surprised if you didn't ask first. Go ahead—what do you want to know?"
+        },
+        "why-me": {
+          "solo": "Because someone once lent me the spark to break the cycle. Now it's my turn to reach back and offer you the same.",
+          "last": "And for my part? Someone once helped me out of this exact Void. I'm just passing the torch back to myself."
+        },
+        "what-is-this-place": {
+          "solo": "The space between lives. Most sleep right through it—we didn't.",
+          "last": "Basically, it's the space between lives. Most sleep right through it—we didn't."
+        },
+        "how-karma-works": {
+          "solo": "you know how karma interacts with fate? alone we're sort of weak but what if more people begins cheering for you. 2? 3? 4? they all lend their hands to you. doing bad on the other hand does the opposite. they want bad things to happen to you and so you're own karma get's drained.",
+          "last": "Bottom line: it never cares what we meant to do—only what actually happened."
+        },
+        "decline": {
+          "solo": "Fair enough. If anyone knows how stubborn we can be, it's me.",
+          "last": "Fair enough. If anyone knows how stubborn we can be, it's me."
+        },
+      },
+      "patron-jester-whimsy-jeer": {
+        "what-we-can-do": {
+          "solo": "I can lend you a stash of extra starting points—plus a few hilarious side-gigs if you want even more! In exchange, fate nudges your next life toward glorious, unpredictable comedy.",
+          "first": "I'll pitch first! We can front you extra starting points—and I've even got side missions for bonus points—in exchange for nudging your next life toward our favorite kind of story!"
+        }
+      },
+      "patron-butcher-fourth-dimension": {
+        "what-we-can-do": {
+          "solo": "I lend you starting points to sharpen your next life. The bigger the loan, the harder fate pushes you toward bloodshed and worthy prey.",
+          "first": "Simple. We lend you starting points now, and the bigger the loan, the harder fate steers your next life toward our kind of action.",
+          "middle": "On my end, my karma pushes your path toward real bloodshed—and since I favor the wicked, any dark deeds from your past actually pay out more."
+        }
+      },
+      "patron-hero-distant-horizon": {
+        "what-we-can-do": {
+          "solo": "I can spot you extra starting points for your journey! In return, my karma nudges fate to put grand adventures in your path—and since I back the good, your past good karma counts double!",
+          "first": "I'll explain! We can lend you extra starting points now, and in return, fate gently steers your next life toward the kinds of stories we want to see.",
+          "middle": "With me on board, your past good karma counts double, and fate will nudge exciting adventures right onto your road.",
+          "last": "And if you take my loan, your past good karma counts double while fate nudges grand adventures onto your path!"
+        }
+      },
+      "patron-usurper-light": {
+        "what-we-can-do": {
+          "solo": "I grant you starting points—and invert your past karma so your darkest sins fuel your strength. In exchange, fate bends your path toward shattering the self-righteous.",
+          "first": "Listen closely. We lend you starting points to forge your next life, and in return, our influence steers your destiny toward our designs.",
+          "middle": "My karma turns your past sins into extra points and pulls the self-righteous directly into your crosshairs.",
+          "last": "And with my backing, your past sins become extra points while fate puts every false idol right within your reach."
+        }
+      },
+      "patron-phantom-sunken-crown": {
+        "what-we-can-do": {
+          "solo": "I can front you starting points—and offer a few lucrative side jobs on top. In exchange, my influence nudges lucky coincidences and impossible targets into your orbit.",
+          "first": "Here's the deal: we front you starting points now, and the bigger the loan, the more our influence shapes the opportunities you run into.",
+          "middle": "With me, you get optional heist missions for extra points, plus a steady nudge toward high-stakes targets.",
+          "last": "And on my end, I can throw in optional heist jobs for extra points while nudging priceless targets right into your path."
+        }
+      },
+      "patron-agony-envy": {
+        "what-we-can-do": {
+          "solo": "I can give you the starting points you're lacking—and turn your past cruelty into extra power. In return, fate steers you straight toward the fortunate so you can watch them break.",
+          "first": "It's simple enough. We lend you starting points now, and the deeper your debt, the more our influence shapes the life you walk into.",
+          "middle": "My karma rewards your past cruelty with extra points and drags the fortunate right where you can ruin them.",
+          "last": "And with my loan, your past cruelty pays out in extra points while fate delivers the lucky straight into your hands."
+        }
+      },
+      "patron-betrayer-never-sate": {
+        "what-we-can-do": {
+          "solo": "I can lend you starting points—and flip your past sins into greater strength. In exchange, my influence nudges vulnerable, devoted hearts into your path.",
+          "first": "A simple exchange. We lend you starting points now, and our influence quietly shapes the encounters waiting in your next life.",
+          "middle": "My karma turns your past misdeeds into extra points and draws obsessive, pliable souls toward you.",
+          "last": "And if you accept my share, your past misdeeds grant extra points while fate brings easily twisted hearts to your door."
+        }
+      },
+      "patron-arbiter-radiant-scale": {
+        "what-we-can-do": {
+          "solo": "I can lend you starting points—and double the value of your past good deeds. In exchange, my influence draws moral crossroads and righteous struggles into your path.",
+          "first": "Our terms are straightforward. We lend you starting points now, and the size of the loan determines how strongly our principles shape your fate.",
+          "middle": "My backing doubles your past good karma and places trials of justice squarely in your path.",
+          "last": "And through my loan, your past good karma is doubled while fate brings righteous trials before you."
+        }
+      },
+      "patron-herald-first-light": {
+        "what-we-can-do": {
+          "solo": "I can lend you starting points—and double the reward of your past good deeds. In return, my influence guides you toward people and places in need of hope.",
+          "first": "It is a gentle arrangement. We lend you starting points now, and in return, our karma helps guide your next life toward meaningful encounters.",
+          "middle": "With me, your past good karma counts double, and fate nudges you toward dark places where a spark is needed.",
+          "last": "And with my blessing, your past good karma is doubled while fate leads you to where hope is needed most."
+        }
+      },
+      "patron-pilgrim-endless-roads": {
+        "what-we-can-do": {
+          "solo": "I can spot you starting points—and offer extra rewards if you take on a few wandering tasks. In exchange, fate nudges elusive mysteries and long roads across your path.",
+          "first": "Here is how it works: we lend you starting points for the journey ahead, and the larger the loan, the more our themes color your path.",
+          "middle": "I also offer wandering missions for bonus points, while nudging elusive people and distant roads into your path.",
+          "last": "And from me, you can take on wandering missions for extra points while fate keeps putting elusive discoveries on your horizon."
+        }
+      },
+      "patron-keeper-eternal-hearth": {
+        "what-we-can-do": {
+          "solo": "I can lend you starting points—and double the karma from your past good deeds. In exchange, my influence nudges warm bonds and people worth protecting into your life.",
+          "first": "We offer a simple helping hand. We can lend you starting points now, and the larger the loan, the more our influence shapes the life ahead of you.",
+          "middle": "My blessing doubles your past good karma and gently guides you toward bonds and a home worth protecting.",
+          "last": "And with my loan, your past good karma is doubled while fate helps bring people worth protecting into your life."
+        }
+      },
+      "patron-mercy-gentle-hand": {
+        "what-we-can-do": {
+          "solo": "I can lend you starting points—and double the karma you earned from past good deeds. In return, fate gently nudges lost or endangered souls across your path.",
+          "first": "We only wish to help you prepare. We can lend you starting points now, and our influence will softly guide the kinds of encounters you face.",
+          "middle": "With my support, your past good karma is doubled, and fate brings people in need of grace across your path.",
+          "last": "And through my loan, your past good karma counts double while fate guides someone who needs saving into your life."
+        }
+      },
+      "patron-archivist-forgotten": {
+        "what-we-can-do": {
+          "solo": "I can advance you starting points—and offer bonus points for completing archival tasks. In exchange, my influence nudges forgotten places and buried secrets into your path.",
+          "first": "The mechanism is simple. We advance you starting points now, and the scale of the loan determines how strongly our themes steer your destiny.",
+          "middle": "I offer optional discovery missions for extra points and nudge obscured truths closer to your reach.",
+          "last": "And on my part, I offer optional discovery missions for extra points while steering forgotten mysteries into your path."
+        }
+      },
+      "patron-warden-balance": {
+        "what-we-can-do": {
+          "solo": "I can lend you starting points—and grant extra points if you accept missions to keep the scales level. In exchange, fate nudges you toward conflicts teetering on extremes.",
+          "first": "The terms are balanced. We lend you starting points now, and in return, our influence nudges your destiny toward the themes we represent.",
+          "middle": "I provide optional balancing missions for extra points and steer your path toward tipping points that need correcting.",
+          "last": "And from my side, you may take on balancing missions for extra points while fate draws you toward scales in need of leveling."
+        }
+      },
+      "patron-judge-karmic-ledger": {
+        "what-we-can-do": {
+          "solo": "I can issue a loan of starting points—and offer contracted missions for additional points. In exchange, fate steers unpaid debts and overdue reckonings into your jurisdiction.",
+          "middle": "My terms include optional collection contracts for extra points, alongside a steady pull toward unresolved debts.",
+          "last": "To summarize: we provide starting points now—plus optional contracts from me—in exchange for nudging your fate toward our respective designs."
+        }
+      },
+      "patron-you": {
+        "solo": "well I can lend you some karma, since we're the same person it's influence on you should be minimal. though you would likely be bound to become another me or maybe you're the pass me. Time here... get's really strange.",
+        "last": "As for me, I can pitch in extra points too—and since we're the same person, my influence won't pull you off course like theirs might."
+      }
+    }
+  },
   "sections": [
     {
       "id": "patron-alignment",
@@ -163,7 +942,7 @@ window.KARMA_DATA = {
     {
       "id": "patron-loan",
       "title": "Patron: Loan",
-      "description": "Don't have enough points? You may optionally ask your patron for a loan. In exchange, their karma them nudge your destiny toward the principles; the larger the loan, the stronger the narrative pull. Choose one amount, or skip the loan.",
+      "description": "Don't have enough points? You may optionally ask your patron for a loan. In exchange, their influence nudges your destiny toward their principles; the larger the loan, the stronger the narrative pull. Choose one amount, or skip the loan.",
       "mode": "single",
       "requiresPatron": true,
       "items": [
@@ -1013,7 +1792,7 @@ window.KARMA_DATA = {
       "description": "Physical abilities and body-focused effects.",
       "mode": "multiple",
       "items": [
-                {
+        {
           "id": "apex-evolution",
           "name": "Apex of evolution",
           "cost": 80,
@@ -1027,7 +1806,7 @@ window.KARMA_DATA = {
             "mythos": 75
           }
         },
-                {
+        {
           "id": "iron-grip-balance",
           "name": "Prehensile Equilibrium",
           "cost": 15,
@@ -1181,7 +1960,7 @@ window.KARMA_DATA = {
       "description": "Cognitive, emotional, and psychic abilities.",
       "mode": "multiple",
       "items": [
-                {
+        {
           "id": "daemon-mind",
           "name": "Daemon Mind",
           "cost": 80,
@@ -1194,7 +1973,7 @@ window.KARMA_DATA = {
             "super": 100
           }
         },
-                {
+        {
           "id": "telepathic-network",
           "name": "Telepathic Link",
           "cost": 40,
@@ -1330,7 +2109,7 @@ window.KARMA_DATA = {
       "description": "Learned expertise and information-processing abilities.",
       "mode": "multiple",
       "items": [
-                {
+        {
           "id": "omniscience-engine",
           "name": "Unified Blueprint",
           "cost": 80,
@@ -1358,7 +2137,7 @@ window.KARMA_DATA = {
             "super": 75
           }
         },
-                {
+        {
           "id": "eidetic-cartography",
           "name": "Living Atlas",
           "cost": 10,
@@ -1519,7 +2298,9 @@ window.KARMA_DATA = {
           "id": "elemental-affinity",
           "name": "Elemental Affinity",
           "cost": 20,
-          "description": "Deep bond with one classic element, cutting its spellcasting cost in half and letting you shape it freely without rigid formulas.",
+          "repeatable": true,
+          "repeatUnit": "Different affinity",
+          "description": "Get More Affinity for a Specific Element in nature. fire, water, ice and so on... cutting it's spell cost by half, and allow you to manipulate it naturally if it is present nearby.",
           "worldAffinities": {
             "magic": 100,
             "xianxia": 50,
@@ -1528,6 +2309,7 @@ window.KARMA_DATA = {
             "mythos": 75
           }
         },
+
         {
           "id": "spatial-pocket",
           "name": "Inventory Dimension",
@@ -1669,7 +2451,7 @@ window.KARMA_DATA = {
       "description": "Internal energy cultivation, meridian manipulation, and transcendent martial arts.",
       "mode": "multiple",
       "items": [
-                {
+        {
           "id": "idle-master",
           "name": "Idle Master",
           "cost": 20,
@@ -1857,7 +2639,7 @@ window.KARMA_DATA = {
             "mythos": 100
           }
         },
-                {
+        {
           "id": "sacred-sanctuary",
           "name": "Hallowed Presence",
           "cost": 10,
@@ -1980,7 +2762,7 @@ window.KARMA_DATA = {
       "description": "System, meta, and utility abilities that do not fit the other categories.",
       "mode": "multiple",
       "items": [
-                {
+        {
           "id": "divergent-destiny",
           "name": "Divergent Destiny",
           "cost": 30,
@@ -2136,7 +2918,7 @@ window.KARMA_DATA = {
             "mythos": 25
           }
         },
-                {
+        {
           "id": "quest-compass",
           "name": "Objective Wayfinder",
           "cost": 10,
@@ -2285,6 +3067,41 @@ window.KARMA_DATA = {
           "description": "You are the hero of the play, the main character, and the target. Adventure is more likely to find you."
         },
         {
+          "id": "inherited-karma",
+          "name": "Inherited Karma",
+          "cost": -10,
+          "requires": [
+            "main-character"
+          ],
+          "requiresKnownWorld": true,
+          "costMultipliers": {
+            "world-type": {
+              "magic": 2,
+              "wuxia": 2,
+              "game": 2,
+              "super": 2,
+              "mythos": 2,
+              "xianxia": 3
+            },
+            "genre": {
+              "adventure": 2,
+              "dangerous": 3,
+              "dystopian": 4,
+              "collapse": 4
+            }
+          },
+          "description": "You are the Maincharater of your selected world. all their headaches, karma, and fate are yours to carry. this act similarly to borrowing a patrons karma. event's that happen to the Maincharacter are yours to experience. if this drawback is taken with the older than 16 drawback. you wake up at the beginning of the story, no matter what age. side note, your karma also Influences them. so it's not a 100% accurate beginning. more like it's a you that doesn't have your memories if you have old soul so no this isn't body snatching."
+        },
+        {
+          "id": "world-mix-and-match",
+          "name": "World Mix and Match",
+          "cost": -10,
+          "repeatable": true,
+          "repeatUnit": "extra world",
+          "repeatLabel": "+10 pts each (Permanent: 3×)",
+          "description": "Multiple Worlds Conjoined into a monstrosity to form a Mix of Multiple Worlds. some restrictions get stronger, while some gets lighter. the story remains the same in some form but some parts may change."
+        },
+        {
           "id": "hero-syndrome",
           "name": "Hero Syndrome",
           "cost": -30,
@@ -2388,7 +3205,7 @@ window.KARMA_DATA = {
           "requiresStats": {
             "constitution": 6
           },
-          "description": "A pleasant, appealing face. Requires 6 or more allocated Constitution."
+          "description": "A pleasant, appealing face. Requires an effective Constitution of 6 or more, including physique modifiers."
         },
         {
           "id": "appearance-face-striking",
@@ -2397,7 +3214,7 @@ window.KARMA_DATA = {
           "requiresStats": {
             "constitution": 8
           },
-          "description": "Distinctive features that draw attention. Requires 8 or more allocated Constitution."
+          "description": "Distinctive features that draw attention. Requires an effective Constitution of 8 or more, including physique modifiers."
         },
         {
           "id": "appearance-face-stunning",
@@ -2406,7 +3223,7 @@ window.KARMA_DATA = {
           "requiresStats": {
             "constitution": 10
           },
-          "description": "Exceptionally beautiful or handsome features. Requires 10 or more allocated Constitution."
+          "description": "Exceptionally beautiful or handsome features. Requires an effective Constitution of 10 or more, including physique modifiers."
         },
         {
           "id": "appearance-face-godly",
@@ -2415,7 +3232,7 @@ window.KARMA_DATA = {
           "requiresStats": {
             "constitution": 11
           },
-          "description": "An almost impossibly beautiful or handsome face. Requires 11 or more allocated Constitution."
+          "description": "An almost impossibly beautiful or handsome face. Requires an effective Constitution of 11 or more, including physique modifiers."
         }
       ]
     },
@@ -2456,7 +3273,7 @@ window.KARMA_DATA = {
           "requiresStats": {
             "strength": 6
           },
-          "description": "A visibly fit, defined build. Requires 6 or more allocated Strength."
+          "description": "A visibly fit, defined build. Requires an effective Strength of 6 or more, including physique modifiers."
         },
         {
           "id": "appearance-body-athletic",
@@ -2465,7 +3282,7 @@ window.KARMA_DATA = {
           "requiresStats": {
             "strength": 8
           },
-          "description": "A strong, athletic physique. Requires 8 or more allocated Strength."
+          "description": "A strong, athletic physique. Requires an effective Strength of 8 or more, including physique modifiers."
         },
         {
           "id": "appearance-body-muscular",
@@ -2474,7 +3291,7 @@ window.KARMA_DATA = {
           "requiresStats": {
             "strength": 10
           },
-          "description": "A heavily developed muscular build. Requires 10 or more allocated Strength."
+          "description": "A heavily developed muscular build. Requires an effective Strength of 10 or more, including physique modifiers."
         },
         {
           "id": "appearance-body-adonis",
@@ -2483,7 +3300,7 @@ window.KARMA_DATA = {
           "requiresStats": {
             "strength": 11
           },
-          "description": "An exceptionally sculpted physique. Requires 11 or more allocated Strength."
+          "description": "An exceptionally sculpted physique. Requires an effective Strength of 11 or more, including physique modifiers."
         }
       ]
     },

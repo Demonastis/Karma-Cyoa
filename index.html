@@ -6,13 +6,19 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="description"
         content="Build a reincarnated life through karma, backgrounds, physiques, perks, and powers.">
-    <title>Reincarnation Through Karma — Builder</title>
-    <link rel="stylesheet" href="styles.css">
+    <title>Karma Reincarnation — Builder</title>
+    <link rel="stylesheet" href="css/basestyles.css">
+    <link rel="stylesheet" href="css/layoutstyles.css">
+    <link rel="stylesheet" href="css/appstyles.css">
+    <link rel="stylesheet" href="css/cardstyles.css">
+    <link rel="stylesheet" href="css/statstyles.css">
+    <link rel="stylesheet" href="css/modalstyles.css">
+    <link rel="stylesheet" href="css/introstyles.css">
 </head>
 
 <body>
     <div class="top">
-        <div class="brand">Reincarnation Through Karma</div>
+        <div class="brand">Karma Reincarnation</div>
         <nav class="nav">
             <button type="button" id="toggle-active-life">Next Life</button>
 
@@ -28,7 +34,7 @@
 
     <main class="wrap">
         <header class="hero">
-            <div class="eyebrow">Endless reincarnation · interactive CYOA</div>
+            <div class="eyebrow">Karma reincarnation · interactive CYOA</div>
             <h1 id="main-title">Build your next life.</h1>
             <p class="muted" id="main-intro">Your karma becomes the starting resource for your next incarnation. Open
                 each category to read about it and reveal its choices.</p>
@@ -43,7 +49,8 @@
 
         <section class="section group-section" id="genetic-predisposition">
             <button class="section-toggle group-toggle" id="genetic-predisposition-toggle" type="button"
-                data-group="genetic-predisposition" aria-expanded="false" aria-controls="genetic-predisposition-content">
+                data-group="genetic-predisposition" aria-expanded="false"
+                aria-controls="genetic-predisposition-content">
                 <span class="section-toggle-main">
                     <span class="section-toggle-title">Genetic Predisposition</span>
                     <span class="section-toggle-meta">Physique, attributes, and appearance</span>
@@ -53,8 +60,8 @@
             <div class="group-content" id="genetic-predisposition-content" hidden>
                 <div id="genetic-physique"></div>
                 <section class="section subsection">
-                    <button class="section-toggle subsection-toggle" id="stats-toggle" type="button" aria-expanded="false"
-                        aria-controls="stats-content">
+                    <button class="section-toggle subsection-toggle" id="stats-toggle" type="button"
+                        aria-expanded="false" aria-controls="stats-content">
                         <span class="section-toggle-main">
                             <span class="section-toggle-title">Allocate Stats</span>
                             <span class="section-toggle-meta">Customize your attributes</span>
@@ -67,19 +74,25 @@
                         <div class="stat-allocation-bar">
                             <strong id="stat-points-remaining">20 attribute points available</strong>
                             <div class="stat-allocation-actions">
-                                <button id="buy-stat-point" type="button" class="primary">Buy +1 attribute point · 1 karma</button>
-                                <button id="sell-stat-point" type="button">Sell −1 attribute point · +1 karma</button>
+                                <label class="stat-point-amount">Points per transaction
+                                    <input id="stat-point-amount" type="number" min="1" step="1" value="1"
+                                        inputmode="numeric">
+                                </label>
+                                <button id="buy-stat-point" type="button" class="primary">Buy points · 1 karma
+                                    each</button>
+                                <button id="sell-stat-point" type="button">Sell points · +1 karma each</button>
                             </div>
                         </div>
                         <div class="stat-grid" id="stat-grid"></div>
                     </div>
                 </section>
-                <section class="appearance-builder" id="appearance-builder" aria-labelledby="appearance-title"></section>
+                <section class="appearance-builder" id="appearance-builder" aria-labelledby="appearance-title">
+                </section>
             </div>
         </section>
         <div id="sections-after-genetic"></div>
 
-        <div class="site-credit">Local-first CYOA builder · content edits are saved here; use Save build to keep your choices</div>
+
     </main>
 
     <footer class="sticky-footer">
@@ -96,22 +109,19 @@
                 <span class="small muted">Selected</span><br>
                 <strong id="selected-count">0</strong>
             </div>
-            <div class="progress"><span id="progress"></span></div>
-            <button id="save-build" class="primary">Save build</button>
-            <label style="cursor:pointer;">
-                <input id="import" type="file" accept=".json,application/json" hidden>
-                <span class="tag">Import JSON</span>
-            </label>
         </div>
     </footer>
 
     <div class="modal" id="summary-modal">
         <div class="modal-card">
             <div class="summary-tabs" role="tablist" aria-label="Life summary">
-                <button type="button" class="summary-tab active" id="summary-next-tab" role="tab" aria-selected="true">Your next life</button>
-                <button type="button" class="summary-tab" id="summary-previous-tab" role="tab" aria-selected="false">Your previous life</button>
+                <button type="button" class="summary-tab active" id="summary-next-tab" role="tab"
+                    aria-selected="true">Your next life</button>
+                <button type="button" class="summary-tab" id="summary-previous-tab" role="tab"
+                    aria-selected="false">Your previous life</button>
             </div>
-            <label class="summary-option"><input id="show-summary-descriptions" type="checkbox"> Show choice descriptions</label>
+            <label class="summary-option"><input id="show-summary-descriptions" type="checkbox"> Show choice
+                descriptions</label>
             <section id="next-life-panel" role="tabpanel">
                 <div id="summary-content"></div>
                 <div class="summary-import-actions">
@@ -119,17 +129,34 @@
                     <span class="muted small">Archive this build as your previous life and start fresh.</span>
                 </div>
                 <section class="summary-build-form">
-                <h3>Build Form</h3>
-                <label class="summary-option"><input id="separate-choice-rows" type="checkbox"> Separate choice titles by row</label>
-                <div class="summary-output-grid">
-                    <label>Current activated choice titles<textarea id="choice-titles" readonly rows="5"></textarea><button type="button" data-copy-output="choice-titles">Copy titles</button></label>
-                    <label>Current choice IDs and attribute allocations<textarea id="choice-ids" readonly rows="5"></textarea><button type="button" data-copy-output="choice-ids">Copy build IDs</button></label>
-                </div>
-                <label>Import build choices and attributes<textarea id="choice-import" rows="4" placeholder="Paste choice IDs, purchase-mode:id=permanent, and stat allocations (for example, stat:constitution=5) separated by commas, spaces, or new lines. Leave empty to clear choices."></textarea></label>
-                <div class="summary-import-actions">
-                    <button type="button" class="primary" id="import-choices">Import build / clear choices if empty</button>
-                    <span class="muted small" id="choice-import-status" role="status"></span>
-                </div>
+                    <h3>Build Form</h3>
+                    <label class="summary-option"><input id="separate-choice-rows" type="checkbox"> Separate choice
+                        titles by row</label>
+                    <div class="summary-output-grid">
+                        <label>Current activated choice titles<textarea id="choice-titles" readonly
+                                rows="5"></textarea><button type="button" data-copy-output="choice-titles">Copy
+                                titles</button></label>
+                        <label>Current choice IDs and attribute allocations<textarea id="choice-ids" readonly
+                                rows="5"></textarea><button type="button" data-copy-output="choice-ids">Copy build
+                                IDs</button></label>
+                    </div>
+                    <label>Import build choices and attributes<textarea id="choice-import" rows="4"
+                            placeholder="Paste choice IDs, purchase-mode:id=permanent, and stat allocations (for example, stat:constitution=5) separated by commas, spaces, or new lines. Leave empty to clear choices."></textarea></label>
+                    <div class="summary-import-actions">
+                        <button type="button" class="primary" id="import-choices">Import build / clear choices if
+                            empty</button>
+                        <span class="muted small" id="choice-import-status" role="status"></span>
+                    </div>
+                    <h3>Data Port</h3>
+                    <label class="summary-option"><input id="separate-choice-rows" type="checkbox"> Separate choice
+                        titles by row</label>
+
+                    <div class="summary-import-actions">
+                        <button type="button" class="primary" id="download-build">Download build JSON</button>
+                        <label class="primary-button" for="import-build-file">Import downloaded build</label>
+                        <input id="import-build-file" type="file" accept=".json,application/json" hidden>
+                        <span class="muted small" id="build-file-import-status" role="status"></span>
+                    </div>
                 </section>
             </section>
             <section id="previous-life-panel" role="tabpanel" hidden>
@@ -141,14 +168,21 @@
                 </div>
                 <section class="summary-build-form">
                     <h3>Previous Life Build Form</h3>
-                    <label class="summary-option"><input id="separate-previous-life-rows" type="checkbox"> Separate choice titles by row</label>
+                    <label class="summary-option"><input id="separate-previous-life-rows" type="checkbox"> Separate
+                        choice titles by row</label>
                     <div class="summary-output-grid">
-                        <label>Previous-life choice titles<textarea id="previous-life-choice-titles" readonly rows="5"></textarea><button type="button" data-copy-output="previous-life-choice-titles">Copy titles</button></label>
-                        <label>Previous-life choice IDs and attribute allocations<textarea id="previous-life-choice-ids" readonly rows="5"></textarea><button type="button" data-copy-output="previous-life-choice-ids">Copy build IDs</button></label>
+                        <label>Previous-life choice titles<textarea id="previous-life-choice-titles" readonly
+                                rows="5"></textarea><button type="button"
+                                data-copy-output="previous-life-choice-titles">Copy titles</button></label>
+                        <label>Previous-life choice IDs and attribute allocations<textarea id="previous-life-choice-ids"
+                                readonly rows="5"></textarea><button type="button"
+                                data-copy-output="previous-life-choice-ids">Copy build IDs</button></label>
                     </div>
-                    <label>Import previous-life choices and attributes<textarea id="previous-life-text-import" rows="4" placeholder="Paste choice IDs, purchase-mode:id=permanent, stat allocations (for example, stat:constitution=5), and attribute-points-bought=10, separated by commas, spaces, or new lines."></textarea></label>
+                    <label>Import previous-life choices and attributes<textarea id="previous-life-text-import" rows="4"
+                            placeholder="Paste choice IDs, purchase-mode:id=permanent, stat allocations (for example, stat:constitution=5), and attribute-points-bought=10, separated by commas, spaces, or new lines."></textarea></label>
                     <div class="summary-import-actions">
-                        <button type="button" class="primary" id="import-previous-life-text">Import previous life text</button>
+                        <button type="button" class="primary" id="import-previous-life-text">Import previous life
+                            text</button>
                         <span class="muted small" id="previous-life-text-import-status" role="status"></span>
                     </div>
                 </section>
@@ -163,6 +197,7 @@
     <script src="known-world-companion-loader.js"></script>
     <script src="content-sync.js"></script>
     <script src="app.js"></script>
+    <script src="intro-judgement.js"></script>
 </body>
 
 </html>

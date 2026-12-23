@@ -19,5 +19,14 @@ Open `index.html` in a modern browser. The builder and editor work without a ser
 ## Editing and portability
 Use Content Editor to revise text and assign point costs. Each choice can also list required and incompatible choice IDs. Enter comma-separated IDs in the corresponding fields; every required choice must be selected, while incompatibility works in either direction. The editor offers existing choice IDs as input suggestions. In the builder, unavailable choices remain visible but dimmed, with the reason shown on the card. Patron alignment accordions browse each group without selecting an alignment; selecting a patron adds only that patron to the build summary. Loans are optional and let a patron nudge the next life's direction in exchange for points. The Summary includes expandable choice descriptions and a Build Form with copyable choice-title and choice-ID text plus an ID-based import field. Use Export content JSON to back up the content, or Save build / Export to save a build. Import a JSON build from the builder to restore it. New app data is merged into saved content by stable section and choice IDs: unchanged defaults update, while local edits, custom sections/choices, and intentional removals are kept. Existing users' older saved content has no prior baseline, so on the first update existing same-ID values are kept conservatively while missing content is added; those legacy values are treated as user edits in later updates too. Browser local storage does not automatically sync between devices; export/import is the portable workflow.
 
+## Background music credits
+Optional background music is off by default. When enabled in Builder Settings, the selected world type plays the corresponding track(s); playback volume is set to 50%. Music files are included in `res/music/` and are credited to their Pixabay contributors under the [Pixabay Content License](https://pixabay.com/service/license-summary/):
+
+- **Xianxia and Wuxia:** “Breezes Through the Golden Bamboo” — Kaazoom; “Chinese Pipa with Japanese Taiko Drums” — prettysleepy; “Dancing Strings: Upbeat Pipa Solo” — prettysleepy1; “Chinese Ancient Style Music Love” — ET11LX.
+- **Normal and Game worlds:** “Harmony Life” — bearstockmusic.
+- **Magic worlds:** “Warm/Bright Fantasy Ambient” — DeusLower; “Medieval Irish Celtic Ireland Music” — Maksym Malko.
+- **Mythos worlds:** “The Hermit: Nostalgic Ancient Harp” — HarumachiMusic.
+- **Super worlds:** “Super News” — 45256894.
+
 ## Important source gaps preserved
 The supplied source gives the karma tier values and a default stat allocation of 20, but does not assign costs to most other options. Those options therefore default to zero/Free rather than receiving invented prices. Assign the intended prices in the editor.

@@ -1,0 +1,524 @@
+/* Intro and awakening overlay (intro-judgement.js). Load last. */
+
+#karma-intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: none;
+  align-items: stretch;
+  justify-content: stretch;
+  padding: 0;
+  background: #000;
+  color: #f4f4f5;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  --intro-space: clamp(8px, 1.4vmin, 22px);
+  --intro-space-large: clamp(16px, 3vmin, 44px);
+}
+
+#karma-intro-overlay.open {
+  display: flex;
+  animation: karmaOverlayIn 0.5s ease both;
+}
+
+#karma-intro-overlay.closing {
+  animation: karmaOverlayOut 0.38s ease both;
+}
+
+.karma-cinematic {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  overflow: hidden;
+  border: 0;
+  background: #000;
+  animation: karmaSceneIn 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.karma-cinematic-header,
+.karma-cinematic-footer {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--intro-space);
+  padding: clamp(12px, 2.5vmin, 32px) clamp(16px, 3vw, 48px);
+}
+
+.karma-cinematic-header {
+  padding-top: calc(clamp(12px, 2.5vmin, 32px) + env(safe-area-inset-top, 0px));
+}
+
+.karma-cinematic-footer {
+  padding-bottom: calc(clamp(12px, 2.5vmin, 32px) + env(safe-area-inset-bottom, 0px));
+}
+
+.karma-cinematic-kicker {
+  font-size: clamp(11px, 0.9vw, 16px);
+  letter-spacing: clamp(0.08em, 0.2vmin, 0.18em);
+  text-transform: uppercase;
+  opacity: 0.58;
+}
+
+.karma-cinematic-main {
+  min-height: 0;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: var(--intro-space-large) clamp(20px, 7vw, 128px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.karma-cinematic-inline-art {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    margin-top: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.karma-cinematic-inline-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain; 
+}
+
+.karma-cinematic-art {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.karma-cinematic-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0.82;
+}
+
+.karma-cinematic-art:empty {
+  display: none;
+}
+
+.karma-cinematic-narration {
+  max-width: min(80rem, 100%);
+  font-size: clamp(16px, 2vw, 36px);
+  line-height: 1.55;
+  text-shadow: 0 2px 2vmin #000;
+}
+
+.karma-cinematic-dialogue {
+  max-width: min(80rem, 100%);
+  font-size: clamp(20px, 3vw, 54px);
+  font-weight: 700;
+  line-height: 1.45;
+  text-shadow: 0 2px 2vmin #000;
+}
+
+.karma-dialogue-spaced {
+  margin-top: var(--intro-space-large);
+}
+
+.karma-dialogue-small {
+  margin-top: var(--intro-space-large);
+  font-size: clamp(16px, 1.5vw, 27px);
+}
+
+.karma-narration-small {
+  margin-top: var(--intro-space);
+  font-size: clamp(16px, 1.4vw, 25px);
+}
+
+.karma-patron-name {
+  margin-top: var(--intro-space-large);
+}
+
+.karma-patron-description {
+  margin-top: var(--intro-space);
+  font-size: clamp(14px, 1.1vw, 22px);
+}
+
+.karma-patron-conversation {
+  width: 100%;
+  max-width: min(64rem, 100%);
+  display: grid;
+  gap: var(--intro-space);
+  margin-top: var(--intro-space-large);
+  text-align: left;
+}
+
+.karma-patron-line {
+  width: fit-content;
+  max-width: min(90%, 54rem);
+  padding: clamp(10px, 1.5vmin, 20px) clamp(14px, 2vw, 28px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(15, 15, 18, 0.9);
+  font-size: clamp(15px, 1.25vw, 23px);
+  line-height: 1.55;
+}
+
+.karma-patron-line.user {
+  justify-self: end;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.karma-patron-line.patron {
+  justify-self: start;
+}
+
+.karma-patron-line p {
+  margin: 0.35em 0 0;
+}
+
+.karma-patron-grid,
+.karma-loan-options {
+  width: 100%;
+  max-width: min(90rem, 100%);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--intro-space);
+  margin-top: var(--intro-space-large);
+}
+
+.karma-patron-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45em;
+  min-width: 0;
+  padding: clamp(12px, 1.5vmin, 22px);
+  text-align: left;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(0, 0, 0, 0.82);
+  cursor: pointer;
+  font: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .karma-patron-option:hover:not(:disabled) {
+    border-color: #fff;
+    background: rgba(255, 255, 255, 0.12);
+  }
+}
+
+.karma-patron-option.selected {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.karma-patron-option:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.karma-patron-option small {
+  opacity: 0.75;
+  line-height: 1.45;
+}
+
+.karma-loan-option span {
+  font-weight: 700;
+}
+
+.karma-patron-selection-status {
+  margin-top: var(--intro-space);
+  font-size: clamp(14px, 1vw, 18px);
+  opacity: 0.8;
+}
+
+.karma-question-label {
+  margin-bottom: var(--intro-space);
+}
+
+.karma-cinematic-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--intro-space);
+  margin-top: var(--intro-space-large);
+}
+
+.karma-cinematic-header .karma-cinematic-actions {
+  margin-top: 0;
+}
+
+.karma-cinematic-btn {
+  border: max(1px, 0.12vmin) solid rgba(255, 255, 255, 0.28);
+  border-radius: clamp(3px, 0.5vmin, 8px);
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  padding: clamp(8px, 1vmin, 16px) clamp(12px, 1.4vw, 24px);
+  font-size: clamp(13px, 1.1vw, 20px);
+  cursor: pointer;
+  box-shadow: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .karma-cinematic-btn:hover:not(:disabled) {
+    border-color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+  }
+}
+
+.karma-cinematic-btn.primary {
+  background: #f4f4f5;
+  color: #111;
+  border-color: #fff;
+  font-weight: 700;
+}
+
+.karma-cinematic-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.karma-wake-wrap {
+  width: min(68vw, 52rem);
+  margin: var(--intro-space-large) auto 0;
+}
+
+.karma-wake-wrap.hidden {
+  display: none;
+}
+
+.karma-wake-bar {
+  height: clamp(10px, 1.8vmin, 24px);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.karma-wake-fill {
+  height: 100%;
+  width: 18%;
+  background: #e5e7eb;
+  transition: width 0.12s linear;
+}
+
+.karma-wake-percent {
+  margin-top: var(--intro-space);
+  font-size: clamp(12px, 0.9vw, 16px);
+  opacity: 0.75;
+}
+
+.karma-q-list {
+  width: 100%;
+  max-width: min(80rem, 100%);
+  display: grid;
+  gap: var(--intro-space);
+  text-align: left;
+}
+
+.karma-q-card {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.82);
+  padding: var(--intro-space-large);
+  animation: karmaQuestionIn 0.38s ease both;
+}
+
+.karma-q-card p {
+  margin: 0 0 var(--intro-space);
+  font-size: clamp(16px, 1.8vw, 30px);
+  line-height: 1.5;
+}
+
+.karma-q-card .karma-cinematic-actions {
+  justify-content: flex-start;
+  margin-top: 0;
+}
+
+.karma-tier-grid {
+  width: 100%;
+  max-width: min(80rem, 100%);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--intro-space);
+}
+
+.karma-tier-option {
+  text-align: left;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.82);
+  padding: var(--intro-space-large);
+  font-size: clamp(14px, 1vw, 19px);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .karma-tier-option:hover {
+    border-color: rgba(255, 255, 255, 0.65);
+    background: rgba(255, 255, 255, 0.08);
+  }
+}
+
+.karma-tier-option.selected {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.karma-summary-list {
+  width: 100%;
+  max-width: min(88vw, 80rem);
+  text-align: left;
+  font-size: clamp(16px, 1.25vw, 25px);
+  line-height: 1.75;
+}
+
+.karma-summary-list p {
+  margin: 0.5em 0;
+}
+
+.karma-summary-list ul {
+  margin: 0.5em 0;
+  padding-left: 1.4em;
+}
+
+.karma-summary-list li {
+  margin: 0.45em 0;
+}
+
+@keyframes karmaOverlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes karmaOverlayOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes karmaSceneIn {
+  from {
+    opacity: 0;
+    transform: translateY(2vh) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes karmaQuestionIn {
+  from {
+    opacity: 0;
+    transform: translateY(1.4vh);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Mobile Adjustments & Brightness Veil */
+@media (max-width: 650px) {
+  #karma-intro-overlay {
+    padding: 0;
+    --intro-space: 10px;
+    --intro-space-large: 18px;
+  }
+
+  .karma-cinematic {
+    height: 100vh;
+    height: 100dvh;
+    border: 0;
+  }
+
+  .karma-cinematic-header,
+  .karma-cinematic-footer {
+    padding: 10px 14px;
+  }
+
+  .karma-cinematic-header {
+    padding-top: calc(10px + env(safe-area-inset-top, 0px));
+  }
+
+  .karma-cinematic-footer {
+    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .karma-cinematic-main {
+    padding: 16px 14px 24px;
+  }
+
+  .karma-cinematic-btn {
+    min-height: 44px;
+    padding: 10px 16px;
+    font-size: 15px;
+    border-radius: 8px;
+  }
+
+  .karma-q-card .karma-cinematic-actions .karma-cinematic-btn {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+
+  .karma-patron-line {
+    max-width: 94%;
+    padding: 10px 14px;
+  }
+
+  .karma-wake-wrap {
+    width: 100%;
+  }
+
+  .karma-summary-list {
+    max-width: 100%;
+  }
+
+  .karma-cinematic-art-veil {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    opacity: 0.85;
+    transition: opacity 0.25s ease;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #karma-intro-overlay.open,
+  #karma-intro-overlay.closing,
+  .karma-cinematic,
+  .karma-q-card {
+    animation: none;
+  }
+
+  .karma-wake-fill,
+  .karma-cinematic-art-veil {
+    transition: none;
+  }
+  
+}
