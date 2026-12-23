@@ -573,11 +573,11 @@
         return [
             {
                 name: patrons[0].name,
-                text: "...It seems I am not the only one who answered this call."
+                text: "...It seems I am not the only one who saw this awakened soul."
             },
             {
                 name: patrons[1].name,
-                text: "So it would appear. Let the soul speak first."
+                text: "So it would appear so. well then let's introduce ourselves."
             }
         ];
     }

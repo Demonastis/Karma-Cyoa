@@ -35,28 +35,30 @@ window.KARMA_DATA = {
         "patrons": ["patron-jester-whimsy-jeer", "patron-judge-karmic-ledger"],
         "lines": [
           { "speaker": "patron-jester-whimsy-jeer", "text": "...Wait. Why is the tax collector here? Did someone die twice?" },
-          { "speaker": "patron-judge-karmic-ledger", "text": "Keep your voice down, Jester. The soul is already awake." }
+          { "speaker": "patron-judge-karmic-ledger", "text": "Keep your voice down, Jester. This soul is already awake." }
         ]
       },
       {
         "patrons": ["patron-keeper-eternal-hearth", "patron-hero-distant-horizon"],
         "lines": [
           { "speaker": "patron-keeper-eternal-hearth", "text": "Ah, Distant Horizon. Here to lure another child away from home?" },
-          { "speaker": "patron-hero-distant-horizon", "text": "Only if they want to see what's beyond the front door, Keeper." }
+          { "speaker": "patron-hero-distant-horizon", "text": "Only if they want to see what's beyond the front door, Keeper well then let's introduce ourselves.." }
         ]
       },
       {
         "patrons": ["patron-arbiter-radiant-scale", "patron-mercy-gentle-hand"],
         "lines": [
           { "speaker": "patron-arbiter-radiant-scale", "text": "Mercy. I trust you won't soften the blow if justice is required." },
-          { "speaker": "patron-mercy-gentle-hand", "text": "And I trust you won't forget that people can still be saved, Arbiter." }
+          { "speaker": "patron-mercy-gentle-hand", "text": "And I trust you won't forget that people can still be saved, Arbiter." },
+          { "speaker": "patron-arbiter-radiant-scale", "text": "for some people... there's no saving." },
+          { "speaker": "patron-mercy-gentle-hand", "text": "let's not make the soul wait any longer." }
         ]
       },
       {
         "patrons": ["patron-herald-first-light", "patron-archivist-forgotten"],
         "lines": [
-          { "speaker": "patron-archivist-forgotten", "text": "You bring a bright lantern into the dust, Herald." },
-          { "speaker": "patron-herald-first-light", "text": "Someone has to light the way if you want to read what was left behind." }
+          { "speaker": "patron-archivist-forgotten", "text": "You... are the herald of the first light, mind chatting a bit after this." },
+          { "speaker": "patron-herald-first-light", "text": "As I already told you, archivist. father's history can only be witness. words are far to lacking." }
         ]
       },
       {
@@ -69,8 +71,8 @@ window.KARMA_DATA = {
       {
         "patrons": ["patron-warden-balance", "patron-jester-whimsy-jeer"],
         "lines": [
-          { "speaker": "patron-jester-whimsy-jeer", "text": "Oh good, the Warden! Don't mind me, I'm just here to tip the scales onto someone's foot." },
-          { "speaker": "patron-warden-balance", "text": "Try it, and I will balance the ledger with your dignity." }
+          { "speaker": "patron-jester-whimsy-jeer", "text": "Oh good, the Warden! Don't mind me, I'm just here to cause a bit of Mischief." },
+          { "speaker": "patron-warden-balance", "text": "So Long as you don't cause an Imbalance again. last time was too much or would you prefer I balance you're dignity." }
         ]
       },
       {
@@ -119,6 +121,10 @@ window.KARMA_DATA = {
         "decline": {
           "solo": "Booo! Walking away without a deal? What a tragic waste of comedy!",
           "first": "Booo! Walking away without a deal? What a tragic waste of comedy!"
+        },
+        "what-we-can-do": {
+          "solo": "I can lend you a stash of extra starting points—plus a few hilarious side-gigs if you want even more! In exchange, fate nudges your next life toward glorious, unpredictable comedy.",
+          "first": "I'll pitch first! We can front you extra starting points—and I've even got side missions for bonus points—in exchange for nudging your next life toward our favorite kind of story!"
         }
       },
       "patron-butcher-fourth-dimension": {
@@ -151,6 +157,11 @@ window.KARMA_DATA = {
           "solo": "Tch. Walking away empty-handed? How painfully dull.",
           "first": "Tch. Walking away empty-handed? How painfully dull.",
           "middle": "Fine. Bleed on your own dime, then."
+        },
+        "what-we-can-do": {
+          "solo": "I lend you starting points to sharpen your next life. The bigger the loan, the harder fate pushes you toward bloodshed and worthy prey.",
+          "first": "Simple. We lend you starting points now, and the bigger the loan, the harder fate steers your next life toward our kind of action.",
+          "middle": "On my end, my karma pushes your path toward real bloodshed—and since I favor the wicked, any dark deeds from your past actually pay out more."
         }
       },
       "patron-hero-distant-horizon": {
@@ -189,6 +200,12 @@ window.KARMA_DATA = {
           "first": "No hard feelings! Safe travels wherever you end up.",
           "middle": "Fair enough—some journeys are meant to be walked solo.",
           "last": "Suit yourself! Safe travels out there either way."
+        },
+        "what-we-can-do": {
+          "solo": "I can spot you extra starting points for your journey! In return, my karma nudges fate to put grand adventures in your path—and since I back the good, your past good karma counts double!",
+          "first": "I'll explain! We can lend you extra starting points now, and in return, fate gently steers your next life toward the kinds of stories we want to see.",
+          "middle": "With me on board, your past good karma counts double, and fate will nudge exciting adventures right onto your road.",
+          "last": "And if you take my loan, your past good karma counts double while fate nudges grand adventures onto your path!"
         }
       },
       "patron-usurper-light": {
@@ -227,6 +244,12 @@ window.KARMA_DATA = {
           "first": "Then go kneel to whatever world you land in.",
           "middle": "Cowardice, then. How disappointing.",
           "last": "Walk away, and see how kind the light is without my edge."
+        },
+        "what-we-can-do": {
+          "solo": "I grant you starting points—and invert your past karma so your darkest sins fuel your strength. In exchange, fate bends your path toward shattering the self-righteous.",
+          "first": "Listen closely. We lend you starting points to forge your next life, and in return, our influence steers your destiny toward our designs.",
+          "middle": "My karma turns your past sins into extra points and pulls the self-righteous directly into your crosshairs.",
+          "last": "And with my backing, your past sins become extra points while fate puts every false idol right within your reach."
         }
       },
       "patron-phantom-sunken-crown": {
@@ -266,6 +289,12 @@ window.KARMA_DATA = {
           "first": "Suit yourself. Leave the loot on the table if you want.",
           "middle": "Your loss—it was a clean offer.",
           "last": "Walk away empty-handed, then. No strings attached."
+        },
+        "what-we-can-do": {
+          "solo": "I can front you starting points—and offer a few lucrative side jobs on top. In exchange, my influence nudges lucky coincidences and impossible targets into your orbit.",
+          "first": "Here's the deal: we front you starting points now, and the bigger the loan, the more our influence shapes the opportunities you run into.",
+          "middle": "With me, you get optional heist missions for extra points, plus a steady nudge toward high-stakes targets.",
+          "last": "And on my end, I can throw in optional heist jobs for extra points while nudging priceless targets right into your path."
         }
       },
       "patron-agony-envy": {
@@ -304,6 +333,12 @@ window.KARMA_DATA = {
           "first": "Walk away, then. Watch others enjoy the advantages you turned down.",
           "middle": "You'll regret leaving that power behind.",
           "last": "Go ahead—enjoy watching everyone else get ahead without you."
+        },
+        "what-we-can-do": {
+          "solo": "I can give you the starting points you're lacking—and turn your past cruelty into extra power. In return, fate steers you straight toward the fortunate so you can watch them break.",
+          "first": "It's simple enough. We lend you starting points now, and the deeper your debt, the more our influence shapes the life you walk into.",
+          "middle": "My karma rewards your past cruelty with extra points and drags the fortunate right where you can ruin them.",
+          "last": "And with my loan, your past cruelty pays out in extra points while fate delivers the lucky straight into your hands."
         }
       },
       "patron-betrayer-never-sate": {
@@ -342,6 +377,12 @@ window.KARMA_DATA = {
           "first": "Refuse for now, then. Hunger always catches up eventually.",
           "middle": "You say no today, yet the door remains open.",
           "last": "Walk away if you must—but you'll wonder what you missed."
+        },
+        "what-we-can-do": {
+          "solo": "I can lend you starting points—and flip your past sins into greater strength. In exchange, my influence nudges vulnerable, devoted hearts into your path.",
+          "first": "A simple exchange. We lend you starting points now, and our influence quietly shapes the encounters waiting in your next life.",
+          "middle": "My karma turns your past misdeeds into extra points and draws obsessive, pliable souls toward you.",
+          "last": "And if you accept my share, your past misdeeds grant extra points while fate brings easily twisted hearts to your door."
         }
       },
       "patron-arbiter-radiant-scale": {
@@ -380,6 +421,12 @@ window.KARMA_DATA = {
           "first": "So be it. Walk by your own scale alone.",
           "middle": "A fair refusal. No debt is incurred.",
           "last": "Then go forth unburdened by our terms."
+        },
+        "what-we-can-do": {
+          "solo": "I can lend you starting points—and double the value of your past good deeds. In exchange, my influence draws moral crossroads and righteous struggles into your path.",
+          "first": "Our terms are straightforward. We lend you starting points now, and the size of the loan determines how strongly our principles shape your fate.",
+          "middle": "My backing doubles your past good karma and places trials of justice squarely in your path.",
+          "last": "And through my loan, your past good karma is doubled while fate brings righteous trials before you."
         }
       },
       "patron-herald-first-light": {
@@ -418,6 +465,12 @@ window.KARMA_DATA = {
           "first": "Then carry your own light forward. That is enough.",
           "middle": "I respect your resolve to stand on your own.",
           "last": "Go in peace, then—may your own spark guide you."
+        },
+        "what-we-can-do": {
+          "solo": "I can lend you starting points—and double the reward of your past good deeds. In return, my influence guides you toward people and places in need of hope.",
+          "first": "It is a gentle arrangement. We lend you starting points now, and in return, our karma helps guide your next life toward meaningful encounters.",
+          "middle": "With me, your past good karma counts double, and fate nudges you toward dark places where a spark is needed.",
+          "last": "And with my blessing, your past good karma is doubled while fate leads you to where hope is needed most."
         }
       },
       "patron-pilgrim-endless-roads": {
@@ -456,6 +509,12 @@ window.KARMA_DATA = {
           "first": "Then may your road still lead somewhere worth seeing.",
           "middle": "Every traveler chooses their own pack.",
           "last": "Walk light, then—the road is still yours."
+        },
+        "what-we-can-do": {
+          "solo": "I can spot you starting points—and offer extra rewards if you take on a few wandering tasks. In exchange, fate nudges elusive mysteries and long roads across your path.",
+          "first": "Here is how it works: we lend you starting points for the journey ahead, and the larger the loan, the more our themes color your path.",
+          "middle": "I also offer wandering missions for bonus points, while nudging elusive people and distant roads into your path.",
+          "last": "And from me, you can take on wandering missions for extra points while fate keeps putting elusive discoveries on your horizon."
         }
       },
       "patron-keeper-eternal-hearth": {
@@ -494,12 +553,18 @@ window.KARMA_DATA = {
           "first": "Then go in warmth anyway. May you still find a place to call home.",
           "middle": "You owe us nothing—take care of yourself.",
           "last": "Even without a loan, I wish you a safe hearth ahead."
+        },
+        "what-we-can-do": {
+          "solo": "I can lend you starting points—and double the karma from your past good deeds. In exchange, my influence nudges warm bonds and people worth protecting into your life.",
+          "first": "We offer a simple helping hand. We can lend you starting points now, and the larger the loan, the more our influence shapes the life ahead of you.",
+          "middle": "My blessing doubles your past good karma and gently guides you toward bonds and a home worth protecting.",
+          "last": "And with my loan, your past good karma is doubled while fate helps bring people worth protecting into your life."
         }
       },
       "patron-mercy-gentle-hand": {
         "intro": {
-          "solo": "I am The Mercy of Gentle Hand. I want to see redemption and grace—saving someone important, from danger or from themselves.",
-          "first": "I will speak gently. I am The Mercy of Gentle Hand, and I wish to see redemption and grace—saving someone who truly needs it.",
+          "solo": "I am The Mercy of Gentle Hand. you're karma aligned with mine. you are a heart that seek redemption and grace. I came to offer you a deal.",
+          "first": "I am The Mercy of Gentle Hand, and I wish to see redemption and grace—saving someone who truly needs it.",
           "middle": "I am The Mercy of Gentle Hand. Don't forget grace—save someone from danger, or from themselves.",
           "last": "And I am The Mercy of Gentle Hand—if you choose our help, use it to save someone who cannot save themselves."
         },
@@ -532,6 +597,12 @@ window.KARMA_DATA = {
           "first": "I understand. Be gentle with yourself out there.",
           "middle": "There is no pressure here at all.",
           "last": "Then go gently—your life remains entirely your own."
+        },
+        "what-we-can-do": {
+          "solo": "I can lend you starting points—and double the karma you earned from past good deeds. In return, fate gently nudges lost or endangered souls across your path.",
+          "first": "We only wish to help you prepare. We can lend you starting points now, and our influence will softly guide the kinds of encounters you face.",
+          "middle": "With my support, your past good karma is doubled, and fate brings people in need of grace across your path.",
+          "last": "And through my loan, your past good karma counts double while fate guides someone who needs saving into your life."
         }
       },
       "patron-archivist-forgotten": {
@@ -570,6 +641,12 @@ window.KARMA_DATA = {
           "first": "Then go write your own entry, unassisted.",
           "middle": "Noted. No bargain shall be recorded.",
           "last": "Very well—your next chapter belongs solely to you."
+        },
+        "what-we-can-do": {
+          "solo": "I can advance you starting points—and offer bonus points for completing archival tasks. In exchange, my influence nudges forgotten places and buried secrets into your path.",
+          "first": "The mechanism is simple. We advance you starting points now, and the scale of the loan determines how strongly our themes steer your destiny.",
+          "middle": "I offer optional discovery missions for extra points and nudge obscured truths closer to your reach.",
+          "last": "And on my part, I offer optional discovery missions for extra points while steering forgotten mysteries into your path."
         }
       },
       "patron-warden-balance": {
@@ -608,6 +685,12 @@ window.KARMA_DATA = {
           "first": "Then the scales remain untouched by our bargain.",
           "middle": "A clean refusal leaves everything even.",
           "last": "So be it—nothing is lent, and nothing is owed."
+        },
+        "what-we-can-do": {
+          "solo": "I can lend you starting points—and grant extra points if you accept missions to keep the scales level. In exchange, fate nudges you toward conflicts teetering on extremes.",
+          "first": "The terms are balanced. We lend you starting points now, and in return, our influence nudges your destiny toward the themes we represent.",
+          "middle": "I provide optional balancing missions for extra points and steer your path toward tipping points that need correcting.",
+          "last": "And from my side, you may take on balancing missions for extra points while fate draws you toward scales in need of leveling."
         }
       },
       "patron-judge-karmic-ledger": {
@@ -640,12 +723,17 @@ window.KARMA_DATA = {
           "solo": "Then no ink touches the page. Nothing is owed.",
           "middle": "An unsigned contract binds no one.",
           "last": "Then no ink touches the page—you leave with zero obligation."
+        },
+        "what-we-can-do": {
+          "solo": "I can issue a loan of starting points—and offer contracted missions for additional points. In exchange, fate steers unpaid debts and overdue reckonings into your jurisdiction.",
+          "middle": "My terms include optional collection contracts for extra points, alongside a steady pull toward unresolved debts.",
+          "last": "To summarize: we provide starting points now—plus optional contracts from me—in exchange for nudging your fate toward our respective designs."
         }
       },
       "patron-you": {
         "intro": {
           "solo": "Look closer. I'm you—from a cycle where someone else gave me the exact same nudge, and now I'm passing the torch back.",
-          "last": "And as for me... look closer. I'm you from another cycle. Listen to their terms, and decide what we actually want."
+          "last": "And as for me... look closer. I'm you from another cycle. I'm just here to bring the points forwards."
         },
         "question-prompt": {
           "solo": "I knew you'd ask before jumping in. Go ahead—what do we want to know?",
@@ -667,126 +755,10 @@ window.KARMA_DATA = {
           "solo": "Fair enough. If anyone knows how stubborn we can be, it's me.",
           "last": "Fair enough. If anyone knows how stubborn we can be, it's me."
         },
-      },
-      "patron-jester-whimsy-jeer": {
         "what-we-can-do": {
-          "solo": "I can lend you a stash of extra starting points—plus a few hilarious side-gigs if you want even more! In exchange, fate nudges your next life toward glorious, unpredictable comedy.",
-          "first": "I'll pitch first! We can front you extra starting points—and I've even got side missions for bonus points—in exchange for nudging your next life toward our favorite kind of story!"
+          "solo": "well I can lend you some karma, since we're the same person it's influence on you should be minimal. though you would likely be bound to become another me or maybe you're the pass me. Time here... get's really strange.",
+          "last": "As for me, I can pitch in extra points too—and since we're the same person, my influence won't pull you off course like theirs might."
         }
-      },
-      "patron-butcher-fourth-dimension": {
-        "what-we-can-do": {
-          "solo": "I lend you starting points to sharpen your next life. The bigger the loan, the harder fate pushes you toward bloodshed and worthy prey.",
-          "first": "Simple. We lend you starting points now, and the bigger the loan, the harder fate steers your next life toward our kind of action.",
-          "middle": "On my end, my karma pushes your path toward real bloodshed—and since I favor the wicked, any dark deeds from your past actually pay out more."
-        }
-      },
-      "patron-hero-distant-horizon": {
-        "what-we-can-do": {
-          "solo": "I can spot you extra starting points for your journey! In return, my karma nudges fate to put grand adventures in your path—and since I back the good, your past good karma counts double!",
-          "first": "I'll explain! We can lend you extra starting points now, and in return, fate gently steers your next life toward the kinds of stories we want to see.",
-          "middle": "With me on board, your past good karma counts double, and fate will nudge exciting adventures right onto your road.",
-          "last": "And if you take my loan, your past good karma counts double while fate nudges grand adventures onto your path!"
-        }
-      },
-      "patron-usurper-light": {
-        "what-we-can-do": {
-          "solo": "I grant you starting points—and invert your past karma so your darkest sins fuel your strength. In exchange, fate bends your path toward shattering the self-righteous.",
-          "first": "Listen closely. We lend you starting points to forge your next life, and in return, our influence steers your destiny toward our designs.",
-          "middle": "My karma turns your past sins into extra points and pulls the self-righteous directly into your crosshairs.",
-          "last": "And with my backing, your past sins become extra points while fate puts every false idol right within your reach."
-        }
-      },
-      "patron-phantom-sunken-crown": {
-        "what-we-can-do": {
-          "solo": "I can front you starting points—and offer a few lucrative side jobs on top. In exchange, my influence nudges lucky coincidences and impossible targets into your orbit.",
-          "first": "Here's the deal: we front you starting points now, and the bigger the loan, the more our influence shapes the opportunities you run into.",
-          "middle": "With me, you get optional heist missions for extra points, plus a steady nudge toward high-stakes targets.",
-          "last": "And on my end, I can throw in optional heist jobs for extra points while nudging priceless targets right into your path."
-        }
-      },
-      "patron-agony-envy": {
-        "what-we-can-do": {
-          "solo": "I can give you the starting points you're lacking—and turn your past cruelty into extra power. In return, fate steers you straight toward the fortunate so you can watch them break.",
-          "first": "It's simple enough. We lend you starting points now, and the deeper your debt, the more our influence shapes the life you walk into.",
-          "middle": "My karma rewards your past cruelty with extra points and drags the fortunate right where you can ruin them.",
-          "last": "And with my loan, your past cruelty pays out in extra points while fate delivers the lucky straight into your hands."
-        }
-      },
-      "patron-betrayer-never-sate": {
-        "what-we-can-do": {
-          "solo": "I can lend you starting points—and flip your past sins into greater strength. In exchange, my influence nudges vulnerable, devoted hearts into your path.",
-          "first": "A simple exchange. We lend you starting points now, and our influence quietly shapes the encounters waiting in your next life.",
-          "middle": "My karma turns your past misdeeds into extra points and draws obsessive, pliable souls toward you.",
-          "last": "And if you accept my share, your past misdeeds grant extra points while fate brings easily twisted hearts to your door."
-        }
-      },
-      "patron-arbiter-radiant-scale": {
-        "what-we-can-do": {
-          "solo": "I can lend you starting points—and double the value of your past good deeds. In exchange, my influence draws moral crossroads and righteous struggles into your path.",
-          "first": "Our terms are straightforward. We lend you starting points now, and the size of the loan determines how strongly our principles shape your fate.",
-          "middle": "My backing doubles your past good karma and places trials of justice squarely in your path.",
-          "last": "And through my loan, your past good karma is doubled while fate brings righteous trials before you."
-        }
-      },
-      "patron-herald-first-light": {
-        "what-we-can-do": {
-          "solo": "I can lend you starting points—and double the reward of your past good deeds. In return, my influence guides you toward people and places in need of hope.",
-          "first": "It is a gentle arrangement. We lend you starting points now, and in return, our karma helps guide your next life toward meaningful encounters.",
-          "middle": "With me, your past good karma counts double, and fate nudges you toward dark places where a spark is needed.",
-          "last": "And with my blessing, your past good karma is doubled while fate leads you to where hope is needed most."
-        }
-      },
-      "patron-pilgrim-endless-roads": {
-        "what-we-can-do": {
-          "solo": "I can spot you starting points—and offer extra rewards if you take on a few wandering tasks. In exchange, fate nudges elusive mysteries and long roads across your path.",
-          "first": "Here is how it works: we lend you starting points for the journey ahead, and the larger the loan, the more our themes color your path.",
-          "middle": "I also offer wandering missions for bonus points, while nudging elusive people and distant roads into your path.",
-          "last": "And from me, you can take on wandering missions for extra points while fate keeps putting elusive discoveries on your horizon."
-        }
-      },
-      "patron-keeper-eternal-hearth": {
-        "what-we-can-do": {
-          "solo": "I can lend you starting points—and double the karma from your past good deeds. In exchange, my influence nudges warm bonds and people worth protecting into your life.",
-          "first": "We offer a simple helping hand. We can lend you starting points now, and the larger the loan, the more our influence shapes the life ahead of you.",
-          "middle": "My blessing doubles your past good karma and gently guides you toward bonds and a home worth protecting.",
-          "last": "And with my loan, your past good karma is doubled while fate helps bring people worth protecting into your life."
-        }
-      },
-      "patron-mercy-gentle-hand": {
-        "what-we-can-do": {
-          "solo": "I can lend you starting points—and double the karma you earned from past good deeds. In return, fate gently nudges lost or endangered souls across your path.",
-          "first": "We only wish to help you prepare. We can lend you starting points now, and our influence will softly guide the kinds of encounters you face.",
-          "middle": "With my support, your past good karma is doubled, and fate brings people in need of grace across your path.",
-          "last": "And through my loan, your past good karma counts double while fate guides someone who needs saving into your life."
-        }
-      },
-      "patron-archivist-forgotten": {
-        "what-we-can-do": {
-          "solo": "I can advance you starting points—and offer bonus points for completing archival tasks. In exchange, my influence nudges forgotten places and buried secrets into your path.",
-          "first": "The mechanism is simple. We advance you starting points now, and the scale of the loan determines how strongly our themes steer your destiny.",
-          "middle": "I offer optional discovery missions for extra points and nudge obscured truths closer to your reach.",
-          "last": "And on my part, I offer optional discovery missions for extra points while steering forgotten mysteries into your path."
-        }
-      },
-      "patron-warden-balance": {
-        "what-we-can-do": {
-          "solo": "I can lend you starting points—and grant extra points if you accept missions to keep the scales level. In exchange, fate nudges you toward conflicts teetering on extremes.",
-          "first": "The terms are balanced. We lend you starting points now, and in return, our influence nudges your destiny toward the themes we represent.",
-          "middle": "I provide optional balancing missions for extra points and steer your path toward tipping points that need correcting.",
-          "last": "And from my side, you may take on balancing missions for extra points while fate draws you toward scales in need of leveling."
-        }
-      },
-      "patron-judge-karmic-ledger": {
-        "what-we-can-do": {
-          "solo": "I can issue a loan of starting points—and offer contracted missions for additional points. In exchange, fate steers unpaid debts and overdue reckonings into your jurisdiction.",
-          "middle": "My terms include optional collection contracts for extra points, alongside a steady pull toward unresolved debts.",
-          "last": "To summarize: we provide starting points now—plus optional contracts from me—in exchange for nudging your fate toward our respective designs."
-        }
-      },
-      "patron-you": {
-        "solo": "well I can lend you some karma, since we're the same person it's influence on you should be minimal. though you would likely be bound to become another me or maybe you're the pass me. Time here... get's really strange.",
-        "last": "As for me, I can pitch in extra points too—and since we're the same person, my influence won't pull you off course like theirs might."
       }
     }
   },

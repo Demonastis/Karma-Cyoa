@@ -1,8 +1,20 @@
-localStorage.setItem("karma-points", "0");
 const $ = s => document.querySelector(s);
 const clone = o => JSON.parse(JSON.stringify(o));
+const renderedMarkup = new WeakMap();
+function setMarkupIfChanged(element, markup) {
+    if (renderedMarkup.get(element) === markup) return;
+    element.innerHTML = markup;
+    renderedMarkup.set(element, markup);
+}
+function setTextIfChanged(element, text) {
+    if (element.textContent !== String(text)) element.textContent = text;
+}
 const DEFAULT = clone(window.KARMA_DATA);
+let requiredStatIds = new Set();
 let data = loadData(), selected = new Set(), points = Number(localStorage.getItem("karma-points") ?? 0);
+let choicesById = buildChoiceIndex();
+let contentDirty = false;
+let renderAvailabilityCache = null;
 let stats = loadStats(), attributePointsBought = Number(localStorage.getItem("karma-attribute-points-bought") ?? 0);
 let attributePointsSold = Number(localStorage.getItem("karma-attribute-points-sold") ?? 0);
 let appearanceEthnicity = localStorage.getItem("karma-appearance-ethnicity") || "";
@@ -25,6 +37,8 @@ let statsOpen = false;
 let knownWorldPickerOpen = false;
 let knownWorldSearch = "";
 let knownWorldTypeFilter = "";
+let choiceSearchTimer = null;
+let knownWorldSearchTimer = null;
 
 const DEFAULT_SETTINGS = {
     showPatrons: true,
@@ -358,7 +372,11 @@ function captureCurrentLifeState() {
 }
 
 function restoreLifeState(snap) {
-    if (snap.data?.sections) data = clone(snap.data);
+    if (snap.data?.sections) {
+        data = clone(snap.data);
+        choicesById = buildChoiceIndex();
+        contentDirty = true;
+    }
     selected = new Set(snap.selected || []);
     choiceQuantities = { ...(snap.choiceQuantities || {}) };
     customCompanions = Array.isArray(snap.customCompanions) ? clone(snap.customCompanions) : [];
@@ -441,28 +459,28 @@ function beginNewLife() {
     stats = generateBirthStats();
 
     syncPreviousLifeToNextLife(previousLifeBuild);
+    saveContent();
     $("#summary-modal").classList.remove("open");
 }
 
 function loadData() {
-    try {
-        const saved = localStorage.getItem("karma-data");
-        const base = localStorage.getItem("karma-data-base");
-        const previousDefaults = base ? JSON.parse(base) : null;
-        const localContent = saved ? migratePatronSections(JSON.parse(saved)) : clone(DEFAULT);
-        const content = placePatronAfterPast(addDefaultChoiceMetadata(saved
-            ? window.KARMA_CONTENT_SYNC.merge(DEFAULT, localContent, previousDefaults)
-            : localContent));
-        localStorage.setItem("karma-data", JSON.stringify(content));
-        localStorage.setItem("karma-data-base", JSON.stringify(DEFAULT));
-        return content;
-    } catch { return clone(DEFAULT) }
+    return window.KARMA_CONTENT_SYNC.load(
+        DEFAULT,
+        content => placePatronAfterPast(addDefaultChoiceMetadata(content)),
+        migratePatronSections
+    );
 }
 function loadStats() { try { return JSON.parse(localStorage.getItem("karma-stats")) || {} } catch { return {} } }
+function markContentDirty() { contentDirty = true; }
+function saveContent() {
+    if (!contentDirty) return;
+    window.KARMA_CONTENT_SYNC.save(DEFAULT, data);
+    contentDirty = false;
+}
 function save() {
     localStorage.setItem("karma-custom-companions", JSON.stringify(customCompanions));
 
-    localStorage.setItem("karma-data", JSON.stringify(data));
+    saveContent();
     localStorage.setItem("karma-points", String(points));
     localStorage.setItem("karma-stats", JSON.stringify(stats));
     localStorage.setItem("karma-attribute-points-bought", String(attributePointsBought));
@@ -574,10 +592,10 @@ function enforceSingleChoiceCurses() {
 function curseRemovalCost(item) {
     return Math.abs(Number(item.cost) || 0) * (item.repeatable ? choiceQuantity(item.id) : 1);
 }
-function displayedCost(section, item) {
+function displayedCost(section, item, calculatedCost = null) {
     if (isCursedChoice(section, item)) return "Cursed";
     const state = purchaseState(section, item);
-    const cost = effectiveCost(section, item);
+    const cost = calculatedCost === null ? effectiveCost(section, item) : calculatedCost;
     const mode = purchaseMode(item.id);
     const purchaseLabel = state === "choose" ? ` · ${mode === "permanent" ? "Permanent" : "Lifetime"}` : "";
     const costText = state === "owned" ? "Owned" : costLabel(cost);
@@ -650,7 +668,12 @@ function worldCompatibilitySummary(item) {
 }
 
 function itemAvailable(section, item) {
-    return sectionAvailable(section)
+    let available = renderAvailabilityCache?.get(section);
+    if (available === undefined) {
+        available = sectionAvailable(section);
+        renderAvailabilityCache?.set(section, available);
+    }
+    return available
         && (section.id !== "world-companions"
             || item.knownWorldId === "*" || selectedKnownWorldIds().includes(item.knownWorldId))
         && (section.id !== "known-world" || hasWorldMixAndMatch() || (
@@ -667,14 +690,35 @@ function choiceIds(value) {
         .map(id => String(id).trim())
         .filter(Boolean);
 }
-function findChoice(id) {
-    for (const section of data.sections) {
-        const item = section.items.find(choice => choice.id === id);
-        if (item) return { section, item };
-    }
-    return null;
+function buildChoiceIndex() {
+    const choices = new Map();
+    requiredStatIds = new Set();
+    let order = 0;
+    data.sections.forEach(section => section.items.forEach(item => {
+        if (!choices.has(item.id)) choices.set(item.id, { section, item, order });
+        Object.keys(item.requiresStats || {}).forEach(id => requiredStatIds.add(id));
+        order += 1;
+    }));
+    return choices;
 }
-function choiceDisabledReason(section, item, selectedChoices = selected) {
+function findChoice(id) {
+    return choicesById.get(id) || null;
+}
+function buildChoiceRuleIndex(selectedChoices = selected) {
+    const choices = new Map();
+    const incompatibleById = new Map();
+    selectedChoices.forEach(id => {
+        const choice = findChoice(id);
+        choices.set(id, choice);
+        if (!choice) return;
+        choiceIds(choice.item.incompatibleWith).forEach(incompatibleId => {
+            if (!incompatibleById.has(incompatibleId)) incompatibleById.set(incompatibleId, []);
+            incompatibleById.get(incompatibleId).push({ id, choice });
+        });
+    });
+    return { choices, incompatibleById };
+}
+function choiceDisabledReason(section, item, selectedChoices = selected, totals = null, rules = null) {
     if (isCursedChoice(section, item)) return "Remove the curse before choosing this.";
     if (item.requiresKnownWorld && !selectedSingleChoiceId("known-world")) return "Requires a known world.";
     if (sectionSelectionMode(section) === "single" && !isCursedChoice(section, item)) {
@@ -684,7 +728,7 @@ function choiceDisabledReason(section, item, selectedChoices = selected) {
         }
     }
     const unmetStat = Object.entries(item.requiresStats || {}).find(([id, minimum]) =>
-        (Number(stats[id]) || 0) * statMultiplier(id, selectedChoices) < Number(minimum)
+        (Number(stats[id]) || 0) * (totals?.statMultipliers[id] ?? statMultiplier(id, selectedChoices)) < Number(minimum)
     );
     if (unmetStat) {
         const attribute = data.stats?.attributes.find(entry => entry.id === unmetStat[0]);
@@ -695,23 +739,25 @@ function choiceDisabledReason(section, item, selectedChoices = selected) {
         const clash = selectedPatrons().find(patron => patron.alignment === opposite && patron.id !== item.id);
         if (clash) return `Incompatible with ${clash.name}: Good and Bad patrons can't be combined.`;
     }
-    const replacedIds = sectionSelectionMode(section) === "single"
-        ? new Set(section.items.map(choice => choice.id))
-        : new Set();
-    const availableChoices = new Set([...selectedChoices].filter(id => !replacedIds.has(id)));
-    if (selectedChoices.has(item.id)) availableChoices.add(item.id);
-    const missing = choiceIds(item.requires).filter(id => !availableChoices.has(id));
+    const choiceRules = rules || totals?.choiceRules || buildChoiceRuleIndex(selectedChoices);
+    const replacesSectionChoices = sectionSelectionMode(section) === "single";
+    const isAvailableSelectedChoice = id => selectedChoices.has(id)
+        && !(replacesSectionChoices && id !== item.id && choiceRules.choices.get(id)?.section === section);
+    const missing = choiceIds(item.requires).filter(id => !isAvailableSelectedChoice(id));
     if (missing.length) {
-        const names = missing.map(id => findChoice(id)?.item.name || id);
+        const names = missing.map(id => choiceRules.choices.get(id)?.item.name || id);
         return `Requires: ${names.join(", ")}.`;
     }
-    const conflicts = new Set(choiceIds(item.incompatibleWith));
-    for (const id of availableChoices) {
-        if (id === item.id) continue;
-        const chosen = findChoice(id);
-        if (conflicts.has(id) || choiceIds(chosen?.item.incompatibleWith).includes(item.id)) {
-            return `Incompatible with ${chosen?.item.name || id}.`;
-        }
+    for (const id of choiceIds(item.incompatibleWith)) {
+        if (id === item.id || !isAvailableSelectedChoice(id)) continue;
+        const chosen = choiceRules.choices.get(id) || findChoice(id);
+        return `Incompatible with ${chosen?.item.name || id}.`;
+    }
+    const selectedConflict = choiceRules.incompatibleById.get(item.id)?.find(entry =>
+        entry.id !== item.id && isAvailableSelectedChoice(entry.id)
+    );
+    if (selectedConflict) {
+        return `Incompatible with ${selectedConflict.choice.item.name || selectedConflict.id}.`;
     }
     return "";
 }
@@ -728,18 +774,25 @@ function clearUnavailableSelections() {
     selected.forEach(id => {
         if (!findChoice(id) || id.startsWith("alignment-")) selected.delete(id);
     });
-    data.sections.forEach(section => section.items.forEach(item => {
-        if (selected.has(item.id) && !itemAvailable(section, item)) selected.delete(item.id);
-    }));
+    selected.forEach(id => {
+        const choice = findChoice(id);
+        if (choice && !itemAvailable(choice.section, choice.item)) selected.delete(id);
+    });
     let changed = true;
     while (changed) {
         changed = false;
-        data.sections.forEach(section => section.items.forEach(item => {
-            if (selected.has(item.id) && choiceDisabledReason(section, item)) {
-                selected.delete(item.id);
+        const rules = buildChoiceRuleIndex(selected);
+        const validationTotals = {
+            statMultipliers: calculateStatMultipliers(selected),
+            choiceRules: rules
+        };
+        [...selected].forEach(id => {
+            const choice = findChoice(id);
+            if (choice && choiceDisabledReason(choice.section, choice.item, selected, validationTotals, rules)) {
+                selected.delete(id);
                 changed = true;
             }
-        }));
+        });
     }
 }
 function effectiveCost(section, item) {
@@ -775,9 +828,11 @@ function effectiveCost(section, item) {
 }
 function selectedCost() {
     let total = 0;
-    data.sections.forEach(section => section.items.forEach(item => {
-        if (selected.has(item.id) && itemAvailable(section, item)) total += effectiveCost(section, item);
-    }));
+    [...selected]
+        .map(id => findChoice(id))
+        .filter(choice => choice && itemAvailable(choice.section, choice.item))
+        .sort((left, right) => left.order - right.order)
+        .forEach(({ section, item }) => { total += effectiveCost(section, item); });
     removedCurses.forEach(id => {
         const choice = findChoice(id);
         if (choice) total += curseRemovalCost(choice.item);
@@ -797,6 +852,25 @@ function statMultiplier(id, selectedChoices = selected) {
     }));
     return multiplier;
 }
+function calculateStatMultipliers(selectedChoices = selected) {
+    const statIds = new Set([
+        "constitution",
+        ...(data.stats?.attributes || []).map(attribute => attribute.id),
+        ...requiredStatIds
+    ]);
+    const multipliers = {};
+    statIds.forEach(id => { multipliers[id] = 1; });
+    selectedChoices.forEach(id => {
+        const choice = findChoice(id);
+        if (!choice) return;
+        Object.entries(choice.item.modifiers || {}).forEach(([id, value]) => {
+            const modifier = Number(value);
+            if (!Number.isFinite(modifier) || modifier <= 0) return;
+            multipliers[id] = (multipliers[id] || 1) * modifier;
+        });
+    });
+    return multipliers;
+}
 function formatStat(value) { return String(Number(value.toFixed(2))) }
 function allocatedStats() {
     return (data.stats?.attributes || []).reduce((total, attribute) => total + Math.max(0, Number(stats[attribute.id]) || 0), 0);
@@ -805,9 +879,7 @@ function availableAttributePoints() { return Math.max(0, (Number(data.stats?.sta
 function availableKarma() { return points - selectedCost() - attributePointsBought + attributePointsSold }
 function constitutionValue() { return Math.max(0, Number(stats.constitution) || 0) * statMultiplier("constitution") }
 function breaksStatLimits(selectedChoices = selected) {
-    return data.sections.some(section => section.items.some(item =>
-        item.breaksStatLimits && selectedChoices.has(item.id)
-    ));
+    return [...selectedChoices].some(id => findChoice(id)?.item.breaksStatLimits);
 }
 function statLimit(attribute, selectedChoices = selected) {
     return attribute.id === "constitution" || breaksStatLimits(selectedChoices) ? Infinity : constitutionValue() * 2;
@@ -822,6 +894,41 @@ function canDecreaseConstitution() {
     return breaksStatLimits() || (data.stats?.attributes || []).every(attribute =>
         attribute.id === "constitution" || (Number(stats[attribute.id]) || 0) <= newLimit
     );
+}
+
+function calculateRenderTotals() {
+    const statMultipliers = calculateStatMultipliers();
+    const breaksLimits = breaksStatLimits();
+    const spentKarma = selectedCost() + attributePointsBought - attributePointsSold;
+    const allocatedAttributePoints = allocatedStats();
+    const availableAttributePoints = Math.max(
+        0,
+        (Number(data.stats?.starting) || 0) + attributePointsBought - attributePointsSold - allocatedAttributePoints
+    );
+    const constitutionValue = Math.max(0, Number(stats.constitution) || 0)
+        * statMultipliers.constitution;
+    const worldTypeId = selectedSingleChoiceId("world-type");
+    const timelineId = selectedSingleChoiceId("timeline");
+    const genreId = selectedSingleChoiceId("genre");
+    const patrons = selectedPatrons();
+    const alignments = new Set(patrons.map(p => p.alignment).filter(Boolean));
+    const loanMultiplier = 1 + Math.max(0, patrons.length - 1) * PATRON_LOAN_STEP;
+    return {
+        spentKarma,
+        availableKarma: points - spentKarma,
+        allocatedAttributePoints,
+        availableAttributePoints,
+        statMultipliers,
+        choiceRules: buildChoiceRuleIndex(),
+        breaksStatLimits: breaksLimits,
+        constitutionValue,
+        worldTypeId,
+        timelineId,
+        genreId,
+        patrons,
+        alignments,
+        loanMultiplier
+    };
 }
 
 function rollWeightedBaseStat() {
@@ -865,7 +972,10 @@ function generateBirthStats() {
 
     if (settings.statAllocationMode === "standard-30") {
         attributes.forEach(a => { rolled[a.id] = 0; });
-        if (data.stats) data.stats.starting = 30;
+        if (data.stats && data.stats.starting !== 30) {
+            data.stats.starting = 30;
+            markContentDirty();
+        }
         return rolled;
     }
 
@@ -889,7 +999,11 @@ function generateBirthStats() {
     }
 
     if (data.stats) {
-        data.stats.starting = Object.values(rolled).reduce((sum, val) => sum + val, 0);
+        const startingPoints = Object.values(rolled).reduce((sum, val) => sum + val, 0);
+        if (data.stats.starting !== startingPoints) {
+            data.stats.starting = startingPoints;
+            markContentDirty();
+        }
     }
     return rolled;
 }
@@ -908,13 +1022,39 @@ function statTier(value) {
     if (value < 161) return { name: "Myth", description: "A living myth—legendary capability whispered about across worlds." };
     return { name: "Singularity", description: "Singularity—transcends the scale entirely; a force unto itself." };
 }
-function render() {
 
+function updateCardsInPlace(changedIds, totals) {
+    changedIds.forEach(id => {
+        const choice = findChoice(id);
+        if (!choice) return;
+        document.querySelectorAll(`.card[data-id="${CSS.escape(id)}"]`).forEach(cardEl => {
+            const temp = document.createElement("div");
+            temp.innerHTML = renderCard(choice.section, choice.item, totals);
+            cardEl.replaceWith(temp.firstElementChild);
+        });
+    });
+}
+
+function render(options = {}) {
+    const totals = calculateRenderTotals();
+    const previousAvailabilityCache = renderAvailabilityCache;
+    renderAvailabilityCache = new Map();
+    try {
+        if (options.totals !== false) {
+            setTextIfChanged($("#points"), totals.availableKarma);
+            setTextIfChanged($("#selected-count"), selected.size + customCompanions.length);
+            setTextIfChanged($("#attribute-points"), totals.availableAttributePoints);
+        }
+        if (options.sections !== false) renderSections(totals);
+        if (options.stats !== false) renderStats(totals);
+    } finally {
+        renderAvailabilityCache = previousAvailabilityCache;
+    }
+    if (options.music !== false) syncBackgroundMusic();
+}
+function renderSections(totals) {
     const q = ($("#search")?.value || "").toLowerCase();
     const customCompanionCount = customCompanions.length;
-    $("#points").textContent = availableKarma();
-    $("#selected-count").textContent = selected.size + customCompanionCount;
-    $("#attribute-points").textContent = availableAttributePoints();
     const groups = new Map();
     data.sections.filter(sectionVisible).filter(section =>
         !section.id.startsWith("appearance-") && section.id !== "local-power-talent"
@@ -933,9 +1073,11 @@ function render() {
         groups.get(group[0]).sections.push(sec);
     });
 
-    const permanentWorldCompanions = (data.sections.find(section => section.id === "world-companions")?.items || [])
-        .filter(item => permanentChoices.has(item.id));
     const worldCompanionSection = data.sections.find(section => section.id === "world-companions");
+    const permanentWorldCompanions = [...permanentChoices]
+        .map(id => findChoice(id))
+        .filter(choice => choice?.section.id === "world-companions")
+        .map(choice => choice.item);
     if (permanentWorldCompanions.length) {
         if (!groups.has("companions")) groups.set("companions", { title: "Companions", sections: [] });
         groups.get("companions").sections.unshift({
@@ -961,16 +1103,33 @@ function render() {
             ? "Edit your previous life."
             : "Build your next life.";
     }
+const world = selectedWorldType();
+const knownWorldSection = data.sections.find(section => section.id === "known-world");
+const worldTypeOptions = data.sections.find(section => section.id === "world-type")?.items || [];
 
-    const world = selectedWorldType();
-    const knownWorldSection = data.sections.find(section => section.id === "known-world");
-    const worldTypeOptions = data.sections.find(section => section.id === "world-type")?.items || [];
-    const filteredKnownWorlds = (knownWorldSection?.items || []).filter(item =>
-        (!knownWorldTypeFilter
-            || matchesWorldCompatibility(item, "worldTypeIds", "worldTypeId", knownWorldTypeFilter))
-        && `${item.name} ${item.description}`.toLowerCase().includes(knownWorldSearch.toLowerCase())
-    );
-    if (world && groups.has("powers")) {
+const knownWorldTypeId = knownWorldTypeFilter || "";
+const knownWorldTimelineId = knownWorldPickerOpen ? "" : selectedSingleChoiceId("timeline");
+const knownWorldGenreId = knownWorldPickerOpen ? "" : selectedSingleChoiceId("genre");
+
+const normalizedSearch = (knownWorldSearch || "").trim().toLowerCase();
+
+const filteredKnownWorlds = knownWorldPickerOpen
+  ? (knownWorldSection?.items || []).filter(item => {
+      const matchesCompatibility =
+        hasWorldMixAndMatch() ||
+        ((!knownWorldTypeId || matchesWorldCompatibility(item, "worldTypeIds", "worldTypeId", knownWorldTypeId)) &&
+         (!knownWorldTimelineId || matchesWorldCompatibility(item, "timelineIds", "timelineId", knownWorldTimelineId)) &&
+         (!knownWorldGenreId || matchesWorldCompatibility(item, "genreIds", "genreId", knownWorldGenreId)));
+
+      const searchableText = `${item.name || ""} ${item.description || ""}`.toLowerCase();
+      const matchesSearch = !normalizedSearch || searchableText.includes(normalizedSearch);
+
+      return matchesCompatibility && matchesSearch;
+    })
+  : [];
+
+    const powersExpanded = openGroups.has("powers") || Boolean(q) || settings.autoExpandSections;
+    if (world && groups.has("powers") && powersExpanded) {
         const localItems = data.sections
             .filter(section => section.id.endsWith("-powers"))
             .flatMap(section => section.items
@@ -985,9 +1144,11 @@ function render() {
         });
     }
     const renderGroup = (key, group) => {
+        const groupExpanded = openGroups.has(key) || Boolean(q) || settings.autoExpandSections;
         const sections = group.sections.map(sec => {
             if (sec.id === "patron-choices") return "";
             if (sec.id === "your-companions") {
+                if (!groupExpanded) return "";
                 const companions = sec.items.filter(item => !q
                     || `${item.name} ${item.description}`.toLowerCase().includes(q));
                 if (!companions.length) return "";
@@ -1010,44 +1171,50 @@ function render() {
             const localTalentExpanded = showLocalTalent
                 && (openSections.has("local-power-talent") || Boolean(q));
             const localTalentSelectedCount = localTalent?.items.filter(item => selected.has(item.id)).length || 0;
-            const localTalentItems = localTalent?.items.filter(item =>
+            const localTalentItems = localTalentExpanded ? localTalent?.items.filter(item =>
                 itemAvailable(localTalent, item)
                 && (!q || `${item.name} ${item.description}`.toLowerCase().includes(q))
-            ) || [];
+            ) || [] : [];
             const localTalentMarkup = showLocalTalent
-                ? `<section class="section subsection local-talent-section" id="local-power-talent"><button class="section-toggle subsection-toggle" type="button" aria-expanded="${localTalentExpanded}" aria-controls="content-local-power-talent"><span class="section-toggle-main"><span class="section-toggle-title">Local Power Talent</span><span class="section-toggle-meta">Choose one${localTalentSelectedCount ? ` · ${localTalentSelectedCount} selected` : ""}</span></span><span class="section-chevron" aria-hidden="true">${localTalentExpanded ? "−" : "+"}</span></button><div class="section-content" id="content-local-power-talent" ${localTalentExpanded ? "" : "hidden"}><p class="desc">Choose your talent for powers native to the ${escapeHTML(world?.name || "selected world")}. This represents aptitude, not an automatic purchase of a power.</p>${localTalentExpanded ? `<div class="grid">${localTalentItems.map(item => renderCard(localTalent, item)).join("")}</div>` : ""}</div></section>`
+                ? `<section class="section subsection local-talent-section" id="local-power-talent"><button class="section-toggle subsection-toggle" type="button" aria-expanded="${localTalentExpanded}" aria-controls="content-local-power-talent"><span class="section-toggle-main"><span class="section-toggle-title">Local Power Talent</span><span class="section-toggle-meta">Choose one${localTalentSelectedCount ? ` · ${localTalentSelectedCount} selected` : ""}</span></span><span class="section-chevron" aria-hidden="true">${localTalentExpanded ? "−" : "+"}</span></button><div class="section-content" id="content-local-power-talent" ${localTalentExpanded ? "" : "hidden"}><p class="desc">Choose your talent for powers native to the ${escapeHTML(world?.name || "selected world")}. This represents aptitude, not an automatic purchase of a power.</p>${localTalentExpanded ? `<div class="grid">${localTalentItems.map(item => renderCard(localTalent, item, totals)).join("")}</div>` : ""}</div></section>`
                 : "";
             if (sec.id === "patron-alignment") {
                 const patronSection = data.sections.find(section => section.id === "patron-choices");
                 const youPatron = patronSection?.items.find(item => item.id === "patron-you");
-                const showYouPatron = youPatron && (!q || (`${youPatron.name} ${youPatron.description}`).toLowerCase().includes(q));
-                const patronItems = patronSection?.items.filter(item =>
+                const expanded = groupExpanded && (openSections.has(sec.id) || Boolean(q));
+                const showYouPatron = expanded && youPatron
+                    && (!q || (`${youPatron.name} ${youPatron.description}`).toLowerCase().includes(q));
+                const patronItems = expanded ? patronSection?.items.filter(item =>
                     item.id !== "patron-you"
                     && item.alignment
                     && itemAvailable(patronSection, item)
                     && (item.name + " " + item.description).toLowerCase().includes(q)
-                ) || [];
+                ) || [] : [];
                 const alignments = sec.items.filter(item =>
                     (item.name + " " + item.description).toLowerCase().includes(q)
                     || (patronAlignments().has(item.alignment) && patronItems.length > 0)
                 );
-                if (!alignments.length && !patronItems.length && !showYouPatron) return "";
-                const expanded = openSections.has(sec.id) || Boolean(q);
+                if (expanded && !alignments.length && !patronItems.length && !showYouPatron) return "";
                 const selectedCount = patronSection?.items.filter(item => selected.has(item.id)).length || 0;
                 const alignmentAccordions = alignments.map(item => {
                     const alignmentKey = `alignment-accordion-${item.alignment}`;
-                    const alignmentExpanded = openSections.has(alignmentKey) || Boolean(q);
+                    const alignmentExpanded = expanded && (openSections.has(alignmentKey) || Boolean(q));
                     const chosenHere = selectedPatrons().filter(patron => patron.alignment === item.alignment);
                     const selectedInAlignment = chosenHere.length > 0;
                     const matchingPatrons = patronItems.filter(patron => patron.alignment === item.alignment);
-                    return `<section class="section subsection alignment-option" id="${escapeHTML(alignmentKey)}"><button class="section-toggle subsection-toggle alignment-accordion-toggle" type="button" data-alignment-choice="${escapeHTML(item.id)}" aria-expanded="${alignmentExpanded}" aria-controls="content-${escapeHTML(alignmentKey)}"><span class="section-toggle-main"><span class="section-toggle-title">${escapeHTML(item.name)}</span><span class="section-toggle-meta">${selectedInAlignment ? `Selected · ${escapeHTML(chosenHere.map(patron => patron.name).join(", "))}` : "Browse patrons"}</span></span><span class="section-chevron" aria-hidden="true">${alignmentExpanded ? "−" : "+"}</span></button><div class="section-content alignment-accordion-content" id="content-${escapeHTML(alignmentKey)}" ${alignmentExpanded ? "" : "hidden"}>${alignmentExpanded ? `<p class="desc alignment-perk">${escapeHTML(item.description || "")}</p><div class="patron-choice-list"><h3>Choose any ${escapeHTML(item.name)} patrons</h3><div class="grid">${matchingPatrons.map(patron => renderCard(patronSection, patron)).join("")}</div></div>` : ""}</div></section>`;
+                    return `<section class="section subsection alignment-option" id="${escapeHTML(alignmentKey)}"><button class="section-toggle subsection-toggle alignment-accordion-toggle" type="button" data-alignment-choice="${escapeHTML(item.id)}" aria-expanded="${alignmentExpanded}" aria-controls="content-${escapeHTML(alignmentKey)}"><span class="section-toggle-main"><span class="section-toggle-title">${escapeHTML(item.name)}</span><span class="section-toggle-meta">${selectedInAlignment ? `Selected · ${escapeHTML(chosenHere.map(patron => patron.name).join(", "))}` : "Browse patrons"}</span></span><span class="section-chevron" aria-hidden="true">${alignmentExpanded ? "−" : "+"}</span></button><div class="section-content alignment-accordion-content" id="content-${escapeHTML(alignmentKey)}" ${alignmentExpanded ? "" : "hidden"}>${alignmentExpanded ? `<p class="desc alignment-perk">${escapeHTML(item.description || "")}</p><div class="patron-choice-list"><h3>Choose any ${escapeHTML(item.name)} patrons</h3><div class="grid">${matchingPatrons.map(patron => renderCard(patronSection, patron, totals)).join("")}</div></div>` : ""}</div></section>`;
                 }).join("");
                 const youChoice = showYouPatron
-                    ? `<div class="patron-choice-list you-patron-choice"><h3>A patron from another life</h3><div class="grid">${renderCard(patronSection, youPatron)}</div></div>`
+                    ? `<div class="patron-choice-list you-patron-choice"><h3>A patron from another life</h3><div class="grid">${renderCard(patronSection, youPatron, totals)}</div></div>`
                     : "";
                 return `<section class="section subsection" id="${escapeHTML(sec.id)}"><button class="section-toggle subsection-toggle" type="button" aria-expanded="${expanded}" aria-controls="content-${escapeHTML(sec.id)}"><span class="section-toggle-main"><span class="section-toggle-title">${escapeHTML(sec.title.replace(/^Patron:\s*/, ""))}</span><span class="section-toggle-meta">Choose any${selectedCount ? ` · ${selectedCount} selected${selectedCount > 1 ? ` · loans ${patronLoanMultiplier()}×` : ""}` : ""}</span></span><span class="section-chevron" aria-hidden="true">${expanded ? "−" : "+"}</span></button><div class="section-content" id="content-${escapeHTML(sec.id)}" ${expanded ? "" : "hidden"}><p class="desc">${escapeHTML(sec.description || "")}</p>${youChoice}${alignmentAccordions}</div></section>`;
             }
-            let items = sec.items.filter(i => itemAvailable(sec, i) && (i.name + " " + i.description).toLowerCase().includes(q));
+            const standalone = group.sections.length === 1 && key !== "patron" && key !== "companions";
+            const expanded = groupExpanded && (standalone ? openGroups.has(key) || Boolean(q)
+                : openSections.has(sec.id) || Boolean(q));
+            let items = expanded
+                ? sec.items.filter(i => itemAvailable(sec, i) && (i.name + " " + i.description).toLowerCase().includes(q))
+                : [];
             if (sec.id === "world-companions") {
                 items = items.sort((a, b) => Number(a.id === "someone-else") - Number(b.id === "someone-else"));
             }
@@ -1055,7 +1222,7 @@ function render() {
                 items.sort((a, b) => (Number(a.cost) || 0) - (Number(b.cost) || 0));
             }
 
-            const customCompanionMarkup = sec.id === "previous-life-companions" ? `
+            const customCompanionMarkup = expanded && sec.id === "previous-life-companions" ? `
     <div class="custom-companion-builder">
         <h3>Create a Custom Companion</h3>
         <label>Companion name<input type="text" id="custom-comp-name" placeholder="e.g., your Family"></label>
@@ -1087,11 +1254,9 @@ function render() {
     ` : "";
 
 
-            if (!items.length && !showLocalTalent && !["patron-loan", "patron-missions"].includes(sec.id)
+            if (expanded && !items.length && !showLocalTalent && !["patron-loan", "patron-missions"].includes(sec.id)
                 && !(sec.id === "world-companions" && !q)) return "";
-            const standalone = group.sections.length === 1 && key !== "patron" && key !== "companions";
-            const expanded = (standalone ? openGroups.has(key) : openSections.has(sec.id)) || Boolean(q);
-            const selectedCount = sec.items.filter(item => itemAvailable(sec, item) && selected.has(item.id)).length
+            const selectedCount = sec.items.filter(item => selected.has(item.id) && itemAvailable(sec, item)).length
                 + (sec.id === "previous-life-companions" ? customCompanionCount : 0);
             const toggleClass = standalone ? "group-toggle standalone-toggle" : "subsection-toggle";
             const toggleData = standalone ? `data-group="${escapeHTML(key)}"` : "";
@@ -1107,23 +1272,23 @@ function render() {
                 : sec.id === "patron-missions" && !patronAlignments().has("neutral")
                     ? selectedPatron() ? "Missions are only available from Neutral patrons." : "Choose a Neutral patron to unlock missions."
                     : "";
-            const emptyWorldCompanionMessage = sec.id === "world-companions" && !items.length && !q
+            const emptyWorldCompanionMessage = expanded && sec.id === "world-companions" && !items.length && !q
                 ? '<p class="companion-empty-state">No characters have been added for this world yet. You can create a custom companion under Previous Life Companion.</p>'
                 : "";
             const selectionMode = sectionSelectionMode(sec);
             const worldMixStatus = sec.id === "known-world" && hasWorldMixAndMatch()
                 ? ` · ${selectedKnownWorldIds().length}/${worldMixWorldLimit()} worlds · first world sets classifications`
                 : "";
-            return `<section class="section ${standalone ? "" : "subsection"}" id="${escapeHTML(sec.id)}"><button class="section-toggle ${toggleClass}" type="button" ${toggleData} aria-expanded="${expanded}" aria-controls="content-${escapeHTML(sec.id)}"><span class="section-toggle-main"><span class="section-toggle-title">${escapeHTML(title)}</span><span class="section-toggle-meta">${selectionMode === "single" ? "Choose one" : "Choose any"}${selectedCount ? ` · ${selectedCount} selected` : ""}${worldMixStatus}</span></span><span class="section-chevron" aria-hidden="true">${expanded ? "−" : "+"}</span></button><div class="section-content" id="content-${escapeHTML(sec.id)}" ${expanded ? "" : "hidden"}>${randomizer}<p class="desc">${escapeHTML(sec.description || "")}</p>${sec.id === "local-powers" ? localTalentMarkup : ""}${unavailableMessage ? `<p class="desc">${escapeHTML(unavailableMessage)}</p>` : `<div class="grid">${items.map(item => {
-                return renderCard(sec, item);
-            }).join("")}</div>${emptyWorldCompanionMessage}${customCompanionMarkup}`}</div></section>`;
+            return `<section class="section ${standalone ? "" : "subsection"}" id="${escapeHTML(sec.id)}"><button class="section-toggle ${toggleClass}" type="button" ${toggleData} aria-expanded="${expanded}" aria-controls="content-${escapeHTML(sec.id)}"><span class="section-toggle-main"><span class="section-toggle-title">${escapeHTML(title)}</span><span class="section-toggle-meta">${selectionMode === "single" ? "Choose one" : "Choose any"}${selectedCount ? ` · ${selectedCount} selected` : ""}${worldMixStatus}</span></span><span class="section-chevron" aria-hidden="true">${expanded ? "−" : "+"}</span></button><div class="section-content" id="content-${escapeHTML(sec.id)}" ${expanded ? "" : "hidden"}>${randomizer}<p class="desc">${escapeHTML(sec.description || "")}</p>${sec.id === "local-powers" ? localTalentMarkup : ""}${unavailableMessage ? `<p class="desc">${escapeHTML(unavailableMessage)}</p>`             : expanded ? `<div class="grid">${items.map(item => {
+                return renderCard(sec, item, totals);
+            }).join("")}</div>${emptyWorldCompanionMessage}${customCompanionMarkup}` : ""}</div></section>`;
         }).filter(Boolean);
         if (!sections.length) return "";
         if (group.sections.length === 1 && key !== "patron" && key !== "companions") return sections.join("");
-        const expanded = openGroups.has(key) || Boolean(q) || settings.autoExpandSections;
+        const expanded = groupExpanded;
         const selectedIds = new Set(group.sections.flatMap(sec =>
             sec.items
-                .filter(item => itemAvailable(sec, item) && selected.has(item.id))
+                .filter(item => selected.has(item.id) && itemAvailable(sec, item))
                 .map(item => item.id)
         ));
         const selectedCount = selectedIds.size;
@@ -1181,15 +1346,15 @@ function render() {
     const physiqueMarkup = groups.has("physique") ? renderGroup("physique", groups.get("physique")) : "";
     if (groups.has("physique")) renderedKeys.add("physique");
     const geneticSelectedCount = groups.get("physique")?.sections.reduce((count, section) =>
-        count + section.items.filter(item => itemAvailable(section, item) && selected.has(item.id)).length, 0
+        count + section.items.filter(item => selected.has(item.id) && itemAvailable(section, item)).length, 0
     ) || 0;
-    $("#sections-before-genetic").innerHTML = renderKeys(["past", "patron", "world", "companions", "background"]);
+    setMarkupIfChanged($("#sections-before-genetic"), renderKeys(["past", "patron", "world", "companions", "background"]));
 
-    $("#genetic-physique").innerHTML = physiqueMarkup;
-    $("#sections-after-genetic").innerHTML = renderKeys(
+    setMarkupIfChanged($("#genetic-physique"), physiqueMarkup);
+    setMarkupIfChanged($("#sections-after-genetic"), renderKeys(
         [...new Set(["perks", "powers", "drawbacks", ...groups.keys()])]
             .filter(key => !renderedKeys.has(key))
-    );
+    ));
     $("#genetic-predisposition-toggle").setAttribute("aria-expanded", String(geneticOpen));
     $("#genetic-predisposition-toggle").querySelector(".section-toggle-meta").textContent =
         `Physique, attributes, and appearance${geneticSelectedCount ? ` · ${geneticSelectedCount} selected` : ""}`;
@@ -1198,17 +1363,15 @@ function render() {
     $("#stats-toggle").setAttribute("aria-expanded", String(statsOpen));
     $("#stats-content").hidden = !statsOpen;
     $("#stats-chevron").textContent = statsOpen ? "−" : "+";
-    renderStats();
-    syncBackgroundMusic();
 }
-function renderCard(section, item) {
+function renderCard(section, item, totals) {
     const active = selected.has(item.id), cost = effectiveCost(section, item);
-    const reason = choiceDisabledReason(section, item);
+    const reason = choiceDisabledReason(section, item, selected, totals);
     const cursed = isCursedChoice(section, item);
     const removeCurseCost = curseRemovalCost(item);
     const state = purchaseState(section, item);
     const purchaseControls = cursed
-        ? `<div class="purchase-options"><button type="button" class="purchase-option curse-removal" data-remove-curse="${escapeHTML(item.id)}" ${!settings.allowNegativeKarma && availableKarma() < removeCurseCost ? "disabled" : ""}>Remove curse · ${costLabel(removeCurseCost)}</button></div>`
+        ? `<div class="purchase-options"><button type="button" class="purchase-option curse-removal" data-remove-curse="${escapeHTML(item.id)}" ${!settings.allowNegativeKarma && totals.availableKarma < removeCurseCost ? "disabled" : ""}>Remove curse · ${costLabel(removeCurseCost)}</button></div>`
         : state === "choose"
             ? `<div class="purchase-options" aria-label="Purchase duration">${["lifetime", "permanent"].map(mode => {
                 const currentMode = purchaseMode(item.id);
@@ -1227,7 +1390,7 @@ function renderCard(section, item) {
         ? `<label class="companion-cost-control">Karma cost<input type="number" data-companion-cost="${escapeHTML(item.id)}" min="0" step="5" value="${Math.max(0, Number(item.cost) || 0)}" aria-label="Karma cost for ${escapeHTML(item.name)}"></label>`
         : "";
 
-    const cardCost = cursed ? `Cursed · remove for ${costLabel(removeCurseCost)}` : displayedCost(section, item);
+    const cardCost = cursed ? `Cursed · remove for ${costLabel(removeCurseCost)}` : displayedCost(section, item, cost);
     const owned = state === "owned";
     const cardTag = cursed ? "Cursed"
         : owned && !active ? "Owned"
@@ -1400,32 +1563,34 @@ function toggle(id, preferredWorldTypeId = "") {
     save();
     render();
 }
-function renderStats() {
+function renderStats(totals = calculateRenderTotals()) {
     if (!data.stats) return;
     $("#stat-description").textContent = data.stats.description;
-    $("#stat-rule").textContent = `Final stats include selected physique multipliers, which stack multiplicatively. ${breaksStatLimits() ? "Broken Limits removes Constitution's allocation cap for other stats." : "Modified Constitution sets the allocation cap for every other stat at twice its value."} Reclaiming a point returns it to your pool; selling one returns 1 karma and permanently removes that point from your pool.`;
-    const remaining = availableAttributePoints();
+    $("#stat-rule").textContent = `Final stats include selected physique multipliers, which stack multiplicatively. ${totals.breaksStatLimits ? "Broken Limits removes Constitution's allocation cap for other stats." : "Modified Constitution sets the allocation cap for every other stat at twice its value."} Reclaiming a point returns it to your pool; selling one returns 1 karma and permanently removes that point from your pool.`;
+    const remaining = totals.availableAttributePoints;
     $("#stat-points-remaining").textContent = `${remaining} attribute ${remaining === 1 ? "point" : "points"} available`;
     const transactionAmount = $("#stat-point-amount").valueAsNumber;
     const validTransactionAmount = Number.isSafeInteger(transactionAmount) && transactionAmount > 0;
     $("#buy-stat-point").disabled = !validTransactionAmount
-        || (!settings.allowNegativeKarma && availableKarma() < transactionAmount);
+        || (!settings.allowNegativeKarma && totals.availableKarma < transactionAmount);
     $("#sell-stat-point").disabled = !validTransactionAmount || remaining < transactionAmount;
-    $("#stat-grid").innerHTML = data.stats.attributes.map(a => {
+    setMarkupIfChanged($("#stat-grid"), data.stats.attributes.map(a => {
         const value = Number(stats[a.id]) || 0;
-        const multiplier = statMultiplier(a.id);
+        const multiplier = totals.statMultipliers[a.id];
         const finalValue = value * multiplier;
         const tier = statTier(finalValue);
-        const limit = statLimit(a);
+        const limit = a.id === "constitution" || totals.breaksStatLimits
+            ? Infinity
+            : totals.constitutionValue * 2;
         const maxValue = a.id === "constitution"
             ? value + remaining
             : Math.min(limit, value + remaining);
         const limitLabel = a.id === "constitution"
             ? "sets effective cap"
-            : breaksStatLimits() ? "no Constitution limit"
+            : totals.breaksStatLimits ? "no Constitution limit"
                 : `max ${formatStat(limit)} allocated`;
         return `<article class="stat-box"><div class="stat-box-heading"><h3>${escapeHTML(a.name)}</h3><span class="stat-value">${formatStat(finalValue)}<span class="stat-limit">${value} allocated · ×${formatStat(multiplier)}</span></span></div><p>${escapeHTML(a.description)}</p><div class="stat-tier"><strong>${escapeHTML(tier.name)}</strong><p>${escapeHTML(tier.description)}</p></div><div class="stat-allocation-control"><label class="stat-number-control">Allocated points<input type="number" class="stat-allocation-input" data-stat="${escapeHTML(a.id)}" value="${value}" min="0" max="${formatStat(maxValue)}" step="1" inputmode="numeric" aria-label="${escapeHTML(a.name)} allocated points"></label><span class="stat-limit">${escapeHTML(limitLabel)}</span></div></article>`;
-    }).join("");
+    }).join(""));
     const appearanceSections = data.sections.filter(section => section.id.startsWith("appearance-"));
     const query = ($("#search")?.value || "").toLowerCase();
     const accordionGroups = [
@@ -1437,25 +1602,26 @@ function renderStats() {
         { id: "teeth", title: "Teeth", sections: ["appearance-teeth"], randomizer: "teeth" }
     ];
     const ethnicitySection = appearanceSections.find(section => section.id === "appearance-ethnicity");
-    const accordionMarkup = accordionGroups.map(group => {
+    const appearanceParentOpen = openGroups.has("genetic-predisposition") || Boolean(query) || settings.autoExpandSections;
+    const appearanceOpen = appearanceParentOpen && (openSections.has("appearance-maxing") || Boolean(query));
+    const accordionMarkup = appearanceOpen ? accordionGroups.map(group => {
         const sections = group.sections.map(id => appearanceSections.find(section => section.id === id)).filter(Boolean);
-        const choices = sections.map(section => {
+        const open = openSections.has(`appearance-${group.id}`) || Boolean(query);
+        const choices = open ? sections.map(section => {
             const items = section.items.filter(item => (item.name + " " + item.description).toLowerCase().includes(query));
             if (!items.length && query) return "";
             const title = sections.length > 1 ? `<h3 class="appearance-subtitle">${escapeHTML(section.title.replace(/^Appearance:\s*/, ""))}</h3>` : "";
-            return `${title}<p class="desc">${escapeHTML(section.description || "")}</p><div class="grid">${items.map(item => renderCard(section, item)).join("")}</div>`;
-        }).join("");
+            return `${title}<p class="desc">${escapeHTML(section.description || "")}</p><div class="grid">${items.map(item => renderCard(section, item, totals)).join("")}</div>`;
+        }).join("") : "";
         if (!choices && query) return "";
-        const open = openSections.has(`appearance-${group.id}`) || Boolean(query);
         const selectedCount = sections.reduce((count, section) =>
             count + section.items.filter(item => selected.has(item.id)).length, 0
         );
         return `<section class="section subsection appearance-accordion" id="appearance-${group.id}"><button class="section-toggle subsection-toggle" type="button" aria-expanded="${open}" aria-controls="content-appearance-${group.id}"><span class="section-toggle-main"><span class="section-toggle-title">${escapeHTML(group.title)}</span><span class="section-toggle-meta">${sections.length === 1 ? sections[0].mode === "single" ? "Choose one" : "Choose any" : "Choose features"}${selectedCount ? ` · ${selectedCount} selected` : ""}</span></span><span class="section-chevron" aria-hidden="true">${open ? "−" : "+"}</span></button><div class="section-content appearance-accordion-content" id="content-appearance-${group.id}" ${open ? "" : "hidden"}><button type="button" class="appearance-randomize" data-randomize-appearance="${group.randomizer}">Randomize ${escapeHTML(group.title.toLowerCase())}</button>${choices}</div></section>`;
-    }).join("");
-    const appearanceOpen = openSections.has("appearance-maxing") || Boolean(query);
-    $("#appearance-builder").innerHTML = appearanceSections.length
+    }).join("") : "";
+    setMarkupIfChanged($("#appearance-builder"), appearanceSections.length
         ? `<section class="section appearance-maxing" id="appearance-maxing"><button class="section-toggle subsection-toggle appearance-maxing-toggle" type="button" aria-expanded="${appearanceOpen}" aria-controls="content-appearance-maxing"><span class="section-toggle-main"><span class="section-toggle-title" id="appearance-title">Appearance Maxing</span></span><span class="section-chevron" aria-hidden="true">${appearanceOpen ? "−" : "+"}</span></button><div class="section-content appearance-maxing-content" id="content-appearance-maxing" ${appearanceOpen ? "" : "hidden"}><p class="desc">Choose your appearance. Options marked with a requirement unlock when your allocated stats meet it.</p><button type="button" class="appearance-randomize randomize-body" data-randomize-appearance="body">Randomize Body</button><div class="appearance-ethnicity"><label for="appearance-ethnicity-input">Ethnicity</label><p class="desc">${escapeHTML(ethnicitySection?.description || "Describe your heritage, ancestry, and complexion.")}</p><textarea id="appearance-ethnicity-input" rows="3" placeholder="Describe any real-world, mixed, or fictional ethnicity...">${escapeHTML(appearanceEthnicity)}</textarea></div>${accordionMarkup}</div></section>`
-        : "";
+        : "");
 }
 function randomizeAppearance(group) {
     const sectionIds = {
@@ -1933,6 +2099,7 @@ function importChoiceIds() {
         $("#choice-import-status").textContent = reason;
         return;
     }
+    if (data.stats && previousStartingStats !== data.stats.starting) markContentDirty();
     previousLifeChoices.clear();
     clearUnavailableSelections();
     save();
@@ -2145,6 +2312,8 @@ function importFile(file) {
                 data = placePatronAfterPast(addDefaultChoiceMetadata(window.KARMA_CONTENT_SYNC.merge(
                     DEFAULT, migratePatronSections(obj.data), null
                 )));
+                choicesById = buildChoiceIndex();
+                markContentDirty();
                 selected = legacySelections;
                 points = Number(obj.points) || 0;
                 stats = obj.stats || {};
@@ -2190,6 +2359,8 @@ function importFile(file) {
                 data = placePatronAfterPast(addDefaultChoiceMetadata(window.KARMA_CONTENT_SYNC.merge(
                     DEFAULT, migratePatronSections(obj), null
                 )));
+                choicesById = buildChoiceIndex();
+                markContentDirty();
                 selected.clear();
                 choiceQuantities = {};
                 appearanceEthnicity = "";
@@ -2201,7 +2372,6 @@ function importFile(file) {
                 removedCurses.clear();
                 previousLifeBuild = null;
             }
-            localStorage.setItem("karma-data-base", JSON.stringify(DEFAULT));
             clearUnavailableSelections();
             save();
             render();
@@ -2480,6 +2650,7 @@ document.addEventListener("change", e => {
             return;
         }
         choice.item.cost = cost;
+        markContentDirty();
         save();
         render();
         return;
@@ -2525,15 +2696,21 @@ document.addEventListener("keydown", e => {
     }
 });
 document.addEventListener("input", e => {
-    if (e.target.id === "search") render();
-    if (e.target.id === "stat-point-amount") renderStats();
+    if (e.target.id === "search") {
+        clearTimeout(choiceSearchTimer);
+        choiceSearchTimer = setTimeout(() => render({ totals: false, music: false }), 150);
+    }
+    if (e.target.id === "stat-point-amount") render({ sections: false, totals: false, music: false });
     if (e.target.id === "known-world-search") {
         knownWorldSearch = e.target.value;
         const cursorStart = e.target.selectionStart;
         const cursorEnd = e.target.selectionEnd;
-        render();
-        $("#known-world-search")?.focus();
-        $("#known-world-search")?.setSelectionRange(cursorStart, cursorEnd);
+        clearTimeout(knownWorldSearchTimer);
+        knownWorldSearchTimer = setTimeout(() => {
+            render({ stats: false, totals: false, music: false });
+            $("#known-world-search")?.focus();
+            $("#known-world-search")?.setSelectionRange(cursorStart, cursorEnd);
+        }, 150);
     }
     if (e.target.id === "appearance-ethnicity-input") {
         appearanceEthnicity = e.target.value;
@@ -2595,4 +2772,5 @@ if (!Object.keys(stats).length) {
     save();
 }
 resetLifeState();
+saveContent();
 render();

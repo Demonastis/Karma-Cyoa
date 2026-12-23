@@ -2275,7 +2275,7 @@ const knownWorldItems = [
 
     {
     "id": "known-world-normal-modern-slice-classroom-of-the-elite",
-    "name": "Classroom of the Elite",
+    "name": "Classroom of the Elite (Cote)",
     "cost": 0,
     "description": "A cutthroat, government-funded elite boarding school where students wage psychological warfare, manipulate point systems, and compete in high-stakes special exams to reach Class A.",
     "worldTypeIds": ["normal"],
