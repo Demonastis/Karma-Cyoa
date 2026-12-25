@@ -4333,7 +4333,7 @@ const knownWorldItems = [
    {
     "id": "known-world-mythos-medieval-adventure-fate-grand-order",
     "name": "Fate/Grand Order",
-    "cost": 50,
+    "cost": -50,
     "description": "A World where Heroes can be summoned as Servants, the highest class of familiar. that said they have distinct personalities and abilities. you're going to need their help if you're going to survive multiple world ending scenarios. that or just lie flat an hope your not a world that'll get culled by the next big bad. [⚠️danger level affects how strong or active a threat is⚠️ slice of life is just ]",
     "worldTypeIds": ["mythos", "magic"],
     "timelineIds": ["modern", "prehistoric", "medieval", "industrial", "near-future"],
@@ -4342,7 +4342,7 @@ const knownWorldItems = [
     {
     "id": "known-world-magic-modern-dangerous-fate-stay-night",
     "name": "Fate/stay night",
-    "cost": 20,
+    "cost": -20,
     "description": "Modern-day Fuyuki City, where seven mages summon mythological Heroic Spirits as Servants to fight a secret, lethal battle royale for the omnipotent Holy Grail. [⚠️danger level affects how strong or active a threat is⚠️ slice is just  Carnival Phantasm where everyone's fairly chill. that said the world works on the funny so... do watch out for that. also don't worry about the end of the world. dangerous on the other hand makes the world more complete.]",
     "worldTypeIds": ["magic", "mythos"],
     "timelineIds": ["modern"],
